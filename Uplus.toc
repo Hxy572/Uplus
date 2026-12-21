@@ -1,0 +1,41 @@
+## Interface: 11200
+## Title: |cff7CECFFUplus|r
+## Notes: UnrealUI 增强：资源条 / 跳跃目标 / 聊天栏 / 标记栏 / 小地图收纳 / 菜单按钮。命令 /up
+## Author: Hxy
+## Version: 1.0.1
+## SavedVariables: UplusDB, UplusKeysDB, UplusCfg, UplusDebuffDB, UplusDebuffCfg, UUPlusDB, UUPlusKeysDB, UUPlusCfg, UUDebuffDB, UUDebuffCfg
+core/util.lua
+core/ui.lua
+core/db.lua
+core/bus.lua
+core/drag.lua
+core/ehconflict.lua
+bar/state.lua
+bar/bar.lua
+hud/wheel.lua
+hud/extra.lua
+hud/targetlist.lua
+hud/dismount.lua
+hud/loc.lua
+hud/picker.lua
+hud/minibag.lua
+hud/loot.lua
+hud/bindconfirm.lua
+hud/chatbar.lua
+hud/chatcolor.lua
+hud/autorun.lua
+hud/autostand.lua
+hud/marks.lua
+hud/targetmark.lua
+hud/resbars.lua
+core/use.lua
+hud/menu.lua
+hud/watch.lua
+hud/errmsg.lua
+panel/panel.lua
+core/boot.lua
+timer/compat.lua
+timer/SpellDurationData.lua
+timer/DebuffTimer.lua
+timer/BuffTimer.lua
+hud/uui_cast.lua
