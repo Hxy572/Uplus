@@ -9,6 +9,7 @@ end
 local UPT = Uplus
 if type(UPT) ~= "table" then UPT = {} end
 if type(UPT.TimerCfg) ~= "table" then UPT.TimerCfg = {} end
+local U = Uplus
 local function cfgRootTable() return UPT.TimerCfg end
 
 local TICK = 0.2
@@ -1409,7 +1410,6 @@ pcall(f.EnableMouse, f, true)
 -- 拖动：整个窗口都能拖（这台客户端 Frame 收不到鼠标事件、StartMoving 还会回弹）
 -- 做法：铺一层和窗口等大的透明 Button 当拖动层，层级压在控件下面，
 -- 点在选项卡/加减号上照旧是点控件，点在空白处就是拖窗口。
-local U = Uplus
 local handle = CreateFrame("Button", "UplusDTCfgHandle", f)
 pcall(handle.SetAllPoints, handle, f)
 pcall(handle.SetFrameLevel, handle, 201)
