@@ -667,7 +667,9 @@ end
 local function Build()
   if btn then return btn end
   btn = CreateFrame("Button", "UplusDismountBtn", UIParent)
-  btn:SetFrameStrata("MEDIUM")
+  -- 和动作条、跳跃/目标按钮同级（LOW + level 3）
+  btn:SetFrameStrata("LOW")
+  if btn.SetFrameLevel then pcall(btn.SetFrameLevel, btn, 3) end
   -- 和动作条槽位完全同一套画法：暗底 + tex/btn_round 金环 + 图标按环厚内缩
   -- 底色必须用整张圆角底图：纯色方底的四角会从金环（四角透明）外侧露出来
   -- 变成四个黑角。btn_round_fill 本身就是圆角，染深色后观感不变。
