@@ -716,6 +716,8 @@ local function pageExtraBody(y)
   --   自动下马 | 显示图标 | 图标复位
   --   当前坐骑：xxx        | 贴合
   if selKey() == "mount" then
+    -- 马页：图标复位这一行及下方内容整体下移 8px
+    y = y - 8
     toggleRow(X1, y, U.L("自动下马"), function() return U.DB.dmAuto ~= false end, function(v)
       if U.DismountAuto then pcall(U.DismountAuto, v)
       else U.DB.dmAuto = v end
@@ -743,6 +745,8 @@ local function pageExtraBody(y)
     return y
   end
 
+  -- 跳/目页：贴合 / 重置 / 改用原生 这一排整体下移 8px，下面内容随之一起下移
+  y = y - 8
   -- 这一排：贴合 / 重置 / 改用原生
   mkBtn(U.L("贴合"), X1, y, BW, 30, function()
     if U.TuckExtras then pcall(U.TuckExtras) end
@@ -776,8 +780,6 @@ local function pageExtraBody(y)
     if syn then syn() end
   end)
   y = y - ROW
-  -- 跳/目页：“改用原生”这一行以下整体下移 8px
-  y = y - 8
   if selKey() == "target" then
     section(U.L("附近目标列表（长按目标按钮打开）"), y)
     y = y - SEC
