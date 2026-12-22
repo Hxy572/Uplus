@@ -185,7 +185,7 @@ end
 function Mark.SetIcon(icon)
   local name = TargetName()
   if not name then
-    U.Say("个人目标标记：没有目标")
+    U.Say(U.L("个人目标标记：没有目标"))
     return false
   end
   icon = tonumber(icon) or 0
@@ -196,7 +196,7 @@ function Mark.SetIcon(icon)
   if icon == 0 then
     if entry then
       RemoveMark(entry)
-      U.Say("个人目标标记：取消")
+      U.Say(U.L("个人目标标记：取消"))
     end
     ShowMarkers()
     return true
@@ -210,7 +210,7 @@ function Mark.SetIcon(icon)
     entry.icon = icon
   end
   ShowMarkers()
-  U.Say("个人目标标记：图案 " .. tostring(icon) .. "（仅自己可见）")
+  U.Say(U.L("个人目标标记：图案 ") .. tostring(icon) .. U.L("（仅自己可见）"))
   return true
 end
 
@@ -225,20 +225,20 @@ local function SetupPopupButtons()
   local menus = Global("UnitPopupMenus")
   if type(buttons) ~= "table" or type(menus) ~= "table" then return false end
   if buttons[MENU_KEY] and menus[MENU_KEY] then return true end
-  buttons[MENU_KEY] = { text = "个人标记", dist = 0, nested = 1 }
+  buttons[MENU_KEY] = { text = U.L("个人标记"), dist = 0, nested = 1 }
   local list = {}
   local i
   for i = 1, 8 do
     local key = "UPLUS_TARGET_MARK_" .. i
     local native = buttons["RAID_TARGET_" .. i]
     buttons[key] = {
-      text = (native and type(native.text) == "string" and native.text) or ("图案 " .. i),
+      text = (native and type(native.text) == "string" and native.text) or (U.L("图案 ") .. i),
       dist = 0,
       icon = ICON_PATH .. i,
     }
     list[#list + 1] = key
   end
-  buttons[CANCEL_KEY] = { text = "取消", dist = 0 }
+  buttons[CANCEL_KEY] = { text = U.L("取消"), dist = 0 }
   list[#list + 1] = CANCEL_KEY
   menus[MENU_KEY] = list
   return true
@@ -261,7 +261,7 @@ local function HookMenu()
       local add = Global("UIDropDownMenu_AddButton")
       if type(add) == "function" then
         pcall(add, {
-          text = "个人标记",
+          text = U.L("个人标记"),
           value = MENU_KEY,
           hasArrow = 1,
           notCheckable = 1,

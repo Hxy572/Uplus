@@ -215,8 +215,8 @@ end
 -- 职业一律按英文 token 比（UnitClass 的第二个返回值）：
 -- 只取第一个返回值拿到的是本地化名字（“盗贼”），永远匹配不上 rogue
 local CLASS_ALIAS = {
-  ["盗贼"] = "rogue", ["潜行者"] = "rogue",
-  ["德鲁伊"] = "druid", ["术士"] = "warlock", ["战士"] = "warrior",
+  [U.L("盗贼")] = "rogue", [U.L("潜行者")] = "rogue",
+  [U.L("德鲁伊")] = "druid", [U.L("术士")] = "warlock", [U.L("战士")] = "warrior",
 }
 ClassToken = function()
   if U.__resClass ~= nil then return U.__resClass end
@@ -266,7 +266,7 @@ local function CountShards()
       for slot = 1, tonumber(slots) do
         local okL, link = pcall(GetContainerItemLink, bag, slot)
         if okL and type(link) == "string" then
-          if string.find(link, "item:6265", 1, true) or string.find(link, "灵魂碎片", 1, true) then
+          if string.find(link, "item:6265", 1, true) or string.find(link, U.L("灵魂碎片"), 1, true) then
             n = n + 1
           end
         end
@@ -437,7 +437,7 @@ end
 function U.ResRegenDiag()
   local now = regenNow()
   local elapsed = (regen.anchor and (now - regen.anchor)) or -1
-  U.Say(string.format("回蓝节拍：资源=%s 模式=%s 周期=%s 已走=%.2f 秒 当前值=%s",
+  U.Say(string.format(U.L("回蓝节拍：资源=%s 模式=%s 周期=%s 已走=%.2f 秒 当前值=%s"),
     tostring(regen.tok), tostring(regen.mode), tostring(regen.period),
     elapsed, tostring(regen.lastPower)))
 end
@@ -723,8 +723,8 @@ end
 -- 这个客户端的 GetItemInfo 返回元组和标准 1.12 不完全一样（equipLoc 不一定在第 9 位），
 -- 所以不按固定位置取，而是把所有字符串返回值扫一遍：找 INVTYPE_* 和大类名。
 local OH_EQUIP = { INVTYPE_WEAPON = true, INVTYPE_WEAPONOFFHAND = true }
-local WEAPON_CLASS = { ["武器"] = true, Weapon = true }
-local ARMOR_CLASS = { ["护甲"] = true, Armor = true }
+local WEAPON_CLASS = { [U.L("武器")] = true, Weapon = true }
+local ARMOR_CLASS = { [U.L("护甲")] = true, Armor = true }
 
 local function ItemStrings(link)
   if type(GetItemInfo) ~= "function" then return nil end
@@ -797,7 +797,7 @@ local function RangedIsEventClock()
   for i = 1, #vals do
     local v = vals[i]
     if string.find(string.lower(v), "wand", 1, true) then return false end
-    if string.find(v, "魔杖", 1, true) then return false end
+    if string.find(v, U.L("魔杖"), 1, true) then return false end
   end
   return true
 end
@@ -1060,7 +1060,7 @@ local function SwingPaintRow(k, lane, col)
   if not on then return end
   local now = U.Now()
   local pct = 0
-  local txt = "就绪"
+  local txt = U.L("就绪")
   if lane.startedAt then
     local per = LanePeriod(lane)
     if lane.eventClock == false then
@@ -1356,7 +1356,7 @@ function U.ResToggle()
   U.DB.resOn = (U.DB.resOn == false) and true or false
   if U.Save then U.Save() end
   U.ApplyRes()
-  if U.Say then U.Say(U.DB.resOn and "资源条：开" or "资源条：关") end
+  if U.Say then U.Say(U.DB.resOn and U.L("资源条：开") or U.L("资源条：关")) end
 end
 
 function U.ResMoveChanged()
@@ -1426,7 +1426,7 @@ function U.ResResetPos()
   U.DB.resPos = nil
   ApplyPos()
   if U.Save then U.Save() end
-  if U.Say then U.Say("资源条位置已复位") end
+  if U.Say then U.Say(U.L("资源条位置已复位")) end
 end
 
 -- 资源条组件开关统一入口。

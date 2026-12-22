@@ -60,7 +60,7 @@ end
 local function MarkDenied()
   if U.markWarned then return end
   U.markWarned = true
-  Say("标记：组队/团队里只有队长、团长和助理能打标记")
+  Say(U.L("标记：组队/团队里只有队长、团长和助理能打标记"))
 end
 
 local function TargetIndex()
@@ -220,10 +220,10 @@ function U.MarkClearAll()
   U.markLast = -1
   pcall(Paint)
   if cleared == 0 and failed == 0 then
-    Say("没有找到带标记的单位（标记可能挂在不在队伍里的怪身上，点它一下再按清）")
+    Say(U.L("没有找到带标记的单位（标记可能挂在不在队伍里的怪身上，点它一下再按清）"))
   else
-    Say("已清除 " .. tostring(cleared) .. " 处标记" ..
-      (failed > 0 and ("，" .. tostring(failed) .. " 处清不掉") or ""))
+    Say(U.L("已清除 ") .. tostring(cleared) .. U.L(" 处标记") ..
+      (failed > 0 and ("，" .. tostring(failed) .. U.L(" 处清不掉")) or ""))
   end
 end
 
@@ -380,7 +380,7 @@ local function Build()
 
   -- 「清」和「全清」成对：同宽同配色（红字=清除类动作）
   local clrW = math.floor(52 * MarkScale() + 0.5)
-  local clr = TextBtn(bar, "UplusMarkClear", "|cffff5555清|r", 2 + N * STEP, clrW, function()
+  local clr = TextBtn(bar, "UplusMarkClear", U.L("|cffff5555清|r"), 2 + N * STEP, clrW, function()
     local _, has = TargetIndex()
     if not has then return end
     if not CanMark() then MarkDenied() return end
@@ -459,7 +459,7 @@ function U.MarksToggle()
   if U.Save then U.Save() end
   ApplyPos()
   U.ApplyMarks()
-  Say(U.DB.marks and "标记栏：开" or "标记栏：关")
+  Say(U.DB.marks and U.L("标记栏：开") or U.L("标记栏：关"))
 end
 
 function U.MarksMoveChanged()

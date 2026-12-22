@@ -124,7 +124,7 @@ local function EventFrame()
     if ev.RegisterEvent then pcall(ev.RegisterEvent, ev, list[i]) end
   end
   ev:SetScript("OnEvent", function(self, evt, a1)
-    if Push then Push("事件") end
+    if Push then Push(U.L("事件")) end
     if PatchGhost then pcall(PatchGhost) end
     Nudge()
     pendingCheck = true   -- 万一客户端在我们之后才摆，下一帧再核一次
@@ -161,7 +161,7 @@ local function Install()
     if pt == "TOP" and (rel == nil or rel == UIParent) and relPt == "CENTER" then
       base = { pt = pt, rel = rel or UIParent, relPt = relPt,
                x = tonumber(x) or 0, y = tonumber(y) or 0 }
-      if Push then Push("SetPoint基准 " .. tostring(x) .. "," .. tostring(y)) end
+      if Push then Push(U.L("SetPoint基准 ") .. tostring(x) .. "," .. tostring(y)) end
       return Apply()
     end
     return origSetPoint(self, pt, rel, relPt, x, y)
@@ -248,7 +248,7 @@ local function Install()
           if okf and type(fp) == "string" and fp ~= "" then pcall(t.SetFont, t, fp, 16, "OUTLINE") end
         end
         pcall(t.SetPoint, t, "CENTER", la, "CENTER", 0, 0)
-        pcall(t.SetText, t, "|cffd9a441\229\133\168\230\139\190|r")
+        pcall(t.SetText, t, U.L("|cffd9a441全拾|r"))
         la.txt = t
       end
     end
@@ -598,7 +598,7 @@ function U.LootReset()
   U.lootDrag = nil
   Apply()
   Save()
-  U.Say("拾取窗口位置已复位")
+  U.Say(U.L("拾取窗口位置已复位"))
 end
 
 -- 诊断：/uup lootdiag
@@ -614,27 +614,27 @@ end
 function U.LootDiag()
   local f = Frame()
   local parts = {}
-  parts[#parts + 1] = "拾取窗 窗口=" .. (f and "有" or "无")
+  parts[#parts + 1] = U.L("拾取窗 窗口=") .. (f and U.L("有") or U.L("无"))
   if base then
-    parts[#parts + 1] = string.format("基准=%s/%s/%s,%s", base.pt, tostring(base.relPt),
+    parts[#parts + 1] = string.format(U.L("基准=%s/%s/%s,%s"), base.pt, tostring(base.relPt),
       tostring(base.x), tostring(base.y))
   else
-    parts[#parts + 1] = "基准=未读到"
+    parts[#parts + 1] = U.L("基准=未读到")
   end
-  parts[#parts + 1] = string.format("偏移=%d,%d", OffDX(), OffDY())
+  parts[#parts + 1] = string.format(U.L("偏移=%d,%d"), OffDX(), OffDY())
   if f then
     local ok, pt, rel, rp, x, y = pcall(U.Method(f, "GetPoint"), f, 1)
     if ok then
-      parts[#parts + 1] = string.format("当前=%s/%s,%s/%s", tostring(pt), tostring(rp),
+      parts[#parts + 1] = string.format(U.L("当前=%s/%s,%s/%s"), tostring(pt), tostring(rp),
         tostring(x), tostring(y))
     end
-    if f.IsShown then local o2, v2 = pcall(U.Method(f, "IsShown"), f) parts[#parts + 1] = "显示=" .. tostring(o2 and v2) end
+    if f.IsShown then local o2, v2 = pcall(U.Method(f, "IsShown"), f) parts[#parts + 1] = U.L("显示=") .. tostring(o2 and v2) end
   end
   U.Say(table.concat(parts, "  "))
   if #trace > 0 then
-    U.Say("客户端摆放记录：" .. table.concat(trace, " | "))
+    U.Say(U.L("客户端摆放记录：") .. table.concat(trace, " | "))
   else
-    U.Say("客户端摆放记录：空（说明它没走 Lua 的 SetPoint）")
+    U.Say(U.L("客户端摆放记录：空（说明它没走 Lua 的 SetPoint）"))
   end
 end
 
@@ -668,21 +668,21 @@ end
 
 local function PrintWatch(tag)
   if watch.frames == 0 then
-    U.Say(tag .. "：这一段没采到帧（窗口没显示或没锚点）")
+    U.Say(tag .. U.L("：这一段没采到帧（窗口没显示或没锚点）"))
     return
   end
-  local msg = string.format("%s：采到 %d 帧，位置不对 %d 帧，基准=%s,%s 偏移=%d,%d",
+  local msg = string.format(U.L("%s：采到 %d 帧，位置不对 %d 帧，基准=%s,%s 偏移=%d,%d"),
     tag, watch.frames, watch.bad,
     tostring(base and base.x), tostring(base and base.y), OffDX(), OffDY())
   U.Say(msg)
   if watch.bad > 0 then
-    U.Say("  不对的帧：" .. table.concat(watch.first, " | ") ..
-      (watch.last[1] and (" … 最后一帧 " .. watch.last[1]) or ""))
+    U.Say(U.L("  不对的帧：") .. table.concat(watch.first, " | ") ..
+      (watch.last[1] and (U.L(" … 最后一帧 ") .. watch.last[1]) or ""))
   end
 end
 
 ResetWatch = function(tag)
-  if watch.frames > 0 and watch.on then PrintWatch(tag or "上次拾取") end
+  if watch.frames > 0 and watch.on then PrintWatch(tag or U.L("上次拾取")) end
   watch.frames, watch.bad, watch.first, watch.last = 0, 0, {}, {}
   watch.on = true
   watch.t0 = 0
@@ -703,7 +703,7 @@ WatchFrame = function()
     if type(gt) == "function" then local ok, v = pcall(gt) if ok and tonumber(v) then t = tonumber(v) end end
     if watch.t0 > 0 and (t - watch.t0) > 6 then
       watch.on = false
-      PrintWatch("拾取后 6 秒")
+      PrintWatch(U.L("拾取后 6 秒"))
     end
   end)
   return watchFrame
@@ -712,7 +712,7 @@ end
 U.LootWatchStart = function()
   ResetWatch()
   if WatchFrame then pcall(WatchFrame) end
-  U.Say("拾取位置记录中：拾取一件东西，6 秒后这里会自动出结果")
+  U.Say(U.L("拾取位置记录中：拾取一件东西，6 秒后这里会自动出结果"))
 end
 
 -- 真正的“闪回原位”来源：客户端拾取时会把该行复制成一个 ghost 做滑出动画，

@@ -138,14 +138,14 @@ end
 
 function UP_DT_SRC()
 local root = cfgRootTable()
-if type(root) ~= "table" then return "\230\151\160\233\133\141\231\189\174\230\160\185" end
+if type(root) ~= "table" then return U.L("无配置根") end
 if type(root.dtOn) == "boolean" then return "dtOn=" .. tostring(root.dtOn) end
-if type(root.tb) == "table" and root.tb.debuffTimer ~= nil then return "\232\180\166\229\143\183tb=" .. tostring(root.tb.debuffTimer) end
+if type(root.tb) == "table" and root.tb.debuffTimer ~= nil then return U.L("账号tb=") .. tostring(root.tb.debuffTimer) end
 local okT, rt = pcall(function()
 if type(UP_TB_CFG) == "function" then return UP_TB_CFG() end
 end)
-if okT and type(rt) == "table" and rt.debuffTimer ~= nil then return "\232\183\175\231\148\177\232\161\168=" .. tostring(rt.debuffTimer) end
-return "\230\151\160\233\148\174\239\188\136\233\187\152\232\174\164\229\133\179\239\188\137"
+if okT and type(rt) == "table" and rt.debuffTimer ~= nil then return U.L("路由表=") .. tostring(rt.debuffTimer) end
+return U.L("无键（默认关）")
 end
 
 function UP_DT_ENABLED()
@@ -184,7 +184,7 @@ if type(name) ~= "string" or name == "" then return nil end
 local db = rawget(_G, "UP_SPELL_DUR")
 if type(db) ~= "table" then return nil end
 local v = tonumber(db[name])
-if v and v > 0 then return v, "\229\186\147" end
+if v and v > 0 then return v, U.L("库") end
 return nil
 end
 texKey = function(s)
@@ -246,11 +246,11 @@ end
 function UP_DT_TIP_DUR(slot)
 if type(slot) ~= "number" or slot <= 0 then return nil end
 local tip = tipGet()
-if not tip then DT_TIPDEBUG = "\230\143\144\231\164\186\229\184\167\229\187\186\228\184\141\229\135\186\230\157\165" return nil end
+if not tip then DT_TIPDEBUG = U.L("提示帧建不出来") return nil end
 pcall(function() tip:SetOwner(UIParent, "ANCHOR_NONE") end)
 pcall(function() tip:ClearLines() end)
 local okSet = pcall(tip.SetAction, tip, slot)
-if not okSet then DT_TIPDEBUG = "SetAction \228\184\141\229\143\175\231\148\168 slot=" .. tostring(slot) pcall(tip.Hide, tip) return nil end
+if not okSet then DT_TIPDEBUG = U.L("SetAction 不可用 slot=") .. tostring(slot) pcall(tip.Hide, tip) return nil end
 local best, first, lineN = nil, nil, 0
 for i = 1, 16 do
 local fs = getglobal("UplusDTTipTextLeft" .. i)
@@ -258,12 +258,12 @@ local txt = (fs and fs.GetText and fs:GetText()) or nil
 if type(txt) == "string" and txt ~= "" then
 lineN = lineN + 1
 if not first then first = txt end
-local v = string.match(txt, "(%d+%.?%d*)%s*\231\167\146\229\134\133")
-if not v then v = string.match(txt, "\230\140\129\231\187\173%s*(%d+%.?%d*)%s*\231\167\146") end
+local v = string.match(txt, U.L("(%d+%.?%d*)%s*秒内"))
+if not v then v = string.match(txt, U.L("持续%s*(%d+%.?%d*)%s*秒")) end
 
 if not v then
-local mv = string.match(txt, "\230\140\129\231\187\173%s*(%d+%.?%d*)%s*\229\136\134\233\146\159")
-if not mv then mv = string.match(txt, "(%d+%.?%d*)%s*\229\136\134\233\146\159\229\134\133") end
+local mv = string.match(txt, U.L("持续%s*(%d+%.?%d*)%s*分钟"))
+if not mv then mv = string.match(txt, U.L("(%d+%.?%d*)%s*分钟内")) end
 local mn = tonumber(mv)
 if mn and mn > 0 then v = tostring(mn * 60) end
 end
@@ -272,8 +272,8 @@ if v and v > 0 and v <= 3600 and not best then best = v end
 end
 end
 pcall(tip.Hide, tip)
-DT_TIPDEBUG = string.format("slot=%s \232\175\187\229\136\176=%s \232\161\140\230\149\176=%s \233\166\150\232\161\140=%s", tostring(slot),
-best and tostring(best) or "\230\151\160", tostring(lineN), tostring(first or "\230\151\160"))
+DT_TIPDEBUG = string.format(U.L("slot=%s 读到=%s 行数=%s 首行=%s"), tostring(slot),
+best and tostring(best) or U.L("无"), tostring(lineN), tostring(first or U.L("无")))
 return best
 end
 
@@ -288,7 +288,7 @@ if type(slot) == "number" then
 local okd, dsec = pcall(UP_DT_TIP_DUR, slot)
 
 for _, e2 in pairs(entries) do
-if e2 and e2.name == name and not e2.dur then e2.dur, e2.src, e2.blind = dsec, "\230\143\144\231\164\186(\230\156\172\230\157\161)", nil end
+if e2 and e2.name == name and not e2.dur then e2.dur, e2.src, e2.blind = dsec, U.L("提示(本条)"), nil end
 end
 end
 local tex = (type(auraTexOf) == "function") and auraTexOf(name) or nil
@@ -406,9 +406,9 @@ pp2.used = true
 e.start, e.slot = pp2.at, i
 if not e.dur then
 local dR, sR = nil, nil
-if type(pp2.durTip) == "number" and pp2.durTip > 0 then dR, sR = pp2.durTip, "\230\143\144\231\164\186(\229\174\162\230\136\183\231\171\175)"
+if type(pp2.durTip) == "number" and pp2.durTip > 0 then dR, sR = pp2.durTip, U.L("提示(客户端)")
 else dR, sR = UP_DEBUFF_DUR_OF(e.name) end
-if dR then e.dur, e.src, e.blind = dR, (sR or "\230\156\170\231\159\165"), nil end
+if dR then e.dur, e.src, e.blind = dR, (sR or U.L("未知")), nil end
 end
 break
 end
@@ -420,11 +420,11 @@ e = { count = cnt, slot = i, exp = aExp }
 if p then
 
 local dur, src = nil, nil
-if type(p.durTip) == "number" and p.durTip > 0 then dur, src = p.durTip, "\230\143\144\231\164\186(\229\174\162\230\136\183\231\171\175)"
+if type(p.durTip) == "number" and p.durTip > 0 then dur, src = p.durTip, U.L("提示(客户端)")
 else dur, src = UP_DEBUFF_DUR_OF(p.name) end
 
 e.name, e.mine, e.start = p.name, true, p.at
-e.dur, e.src, e.blind = dur, (src or "\230\156\170\231\159\165"), (dur == nil)
+e.dur, e.src, e.blind = dur, (src or U.L("未知")), (dur == nil)
 stat.added = stat.added + 1
 else
 e.name = nameOfTex(tex)
@@ -444,9 +444,9 @@ end
 if claimed2 then
 e.name, e.mine, e.start = realName, true, claimed2.at
 local d2, s2 = nil, nil
-if type(claimed2.durTip) == "number" and claimed2.durTip > 0 then d2, s2 = claimed2.durTip, "\230\143\144\231\164\186(\229\174\162\230\136\183\231\171\175)"
+if type(claimed2.durTip) == "number" and claimed2.durTip > 0 then d2, s2 = claimed2.durTip, U.L("提示(客户端)")
 else d2, s2 = UP_DEBUFF_DUR_OF(realName) end
-e.dur, e.src, e.blind = d2, (s2 or "\230\156\170\231\159\165"), (d2 == nil)
+e.dur, e.src, e.blind = d2, (s2 or U.L("未知")), (d2 == nil)
 if d2 then stat.added = stat.added + 1 end
 else
 e.name = realName
@@ -492,7 +492,7 @@ end)
 rawset(_G, "UP_DT_UNIT_OVERRIDE", nil)
 entries, pending, lastTarget = savedE, savedP, savedL
 if not okAll and type(UP_LOGLINE) == "function" then
-pcall(UP_LOGLINE, "[debuff] \229\143\140\230\137\171\229\135\186\233\148\153: " .. tostring(errAll))
+pcall(UP_LOGLINE, U.L("[debuff] 双扫出错: ") .. tostring(errAll))
 end
 end
 
@@ -569,14 +569,14 @@ end
 local vis = ""
 if type(r.IsShown) == "function" then
 local okS, sh = pcall(MTH(r, "IsShown"), r)
-vis = (okS and sh) and "显示" or "隐藏"
+vis = (okS and sh) and U.L("显示") or U.L("隐藏")
 end
-out[#out + 1] = string.format("%s %s 文字=%s 字号=%s 位置=%s,%s", tag, vis, txt, tostring(sz), tostring(px), tostring(py))
-end
-end
+out[#out + 1] = string.format(U.L("%s %s 文字=%s 字号=%s 位置=%s,%s"), tag, vis, txt, tostring(sz), tostring(px), tostring(py))
 end
 end
-if legs then dump("HUD", legs.hud) dump("焦点", legs.focus) dump("TF", legs.tf) end
+end
+end
+if legs then dump("HUD", legs.hud) dump(U.L("焦点"), legs.focus) dump("TF", legs.tf) end
 local n = 0
 local k, v
 for k, v in pairs(overlays) do
@@ -585,7 +585,7 @@ local okT, txt = pcall(MTH(v, "GetText"), v)
 if okT and type(txt) == "string" and txt ~= "" then n = n + 1 end
 end
 end
-out[#out + 1] = "悬浮层有字对象=" .. tostring(n)
+out[#out + 1] = U.L("悬浮层有字对象=") .. tostring(n)
 if type(L) == "function" then end
 for k = 1, #out do
 if UP_TB_SAY then pcall(UP_TB_SAY, out[k]) else print(out[k]) end
@@ -1072,9 +1072,9 @@ end
 end
 end
 if table.getn(list) == 0 then
-DT_OVDEBUG = string.format("\230\156\172\230\139\141\230\151\160 debuff\239\188\136\231\155\174\230\160\135\232\186\171\228\184\138\230\178\161\230\156\137 \226\135\146 \230\178\161\230\149\176\229\173\151\229\143\175\231\155\150\239\188\137\239\189\156 \229\128\153\233\128\137\229\184\167=%s", tostring(DT_OVMAP or "?"))
+DT_OVDEBUG = string.format(U.L("本拍无 debuff（目标身上没有 ⇒ 没数字可盖）｜ 候选帧=%s"), tostring(DT_OVMAP or "?"))
 else
-DT_OVDEBUG = string.format("\229\128\153\233\128\137\229\184\167=%s \230\156\172\230\139\141\229\145\189\228\184\173=%d/%d", tostring(DT_OVMAP or "?"), ovHit, table.getn(list))
+DT_OVDEBUG = string.format(U.L("候选帧=%s 本拍命中=%d/%d"), tostring(DT_OVMAP or "?"), ovHit, table.getn(list))
 end
 end
 
@@ -1133,8 +1133,8 @@ local t = now()
 local left = (sim.stopAt > t) and (sim.stopAt - t) or 0
 local out = {}
 for i = 1, sim.n do
-out[i] = { name = "\230\168\161\230\139\159" .. i, tex = SIM_ICONS[((i - 1) % 4) + 1], count = 1,
-dur = 10, left = left, src = "\230\168\161\230\139\159", mine = true, blind = false }
+out[i] = { name = U.L("模拟") .. i, tex = SIM_ICONS[((i - 1) % 4) + 1], count = 1,
+dur = 10, left = left, src = U.L("模拟"), mine = true, blind = false }
 end
 return out
 end
@@ -1144,28 +1144,28 @@ local say = (type(UP_TB_SAY) == "function") and UP_TB_SAY or nil
 local function out(t) if say then pcall(say, t) end end
 local a = string.lower(tostring(sub or ""))
 a = string.gsub(a, "^%s+", "") a = string.gsub(a, "%s+$", "")
-if a == "" or a == "\231\138\182\230\128\129" or a == "status" then
+if a == "" or a == U.L("状态") or a == "status" then
 local cur = UP_DT_UNIT()
 local hasF = (type(UnitExists) == "function") and UnitExists("focus") and true or false
-out(string.format("Debuff \232\174\161\230\151\182\231\155\145\232\167\134\229\141\149\228\189\141 = **%s**\239\188\136\231\132\166\231\130\185\231\155\174\230\160\135\229\189\147\229\137\141%s\239\188\137\194\183 \229\136\135\230\141\162\239\188\154/eh debuff \229\141\149\228\189\141 \231\132\166\231\130\185 | \231\155\174\230\160\135",
-(cur == "focus") and "\231\132\166\231\130\185 focus" or "\231\155\174\230\160\135 target", hasF and "\229\173\152\229\156\168" or "\228\184\141\229\173\152\229\156\168"))
+out(string.format(U.L("Debuff 计时监视单位 = **%s**（焦点目标当前%s）· 切换：/eh debuff 单位 焦点 | 目标"),
+(cur == "focus") and U.L("焦点 focus") or U.L("目标 target"), hasF and U.L("存在") or U.L("不存在")))
 return cur
 end
-if a == "\231\132\166\231\130\185" or a == "focus" then
-if type(FocusUnit) ~= "function" then out("\230\156\172\229\174\162\230\136\183\231\171\175\230\178\161\230\156\137 FocusUnit() \226\135\146 \231\132\166\231\130\185\231\155\145\232\167\134\228\184\141\229\143\175\231\148\168") return false end
+if a == U.L("焦点") or a == "focus" then
+if type(FocusUnit) ~= "function" then out(U.L("本客户端没有 FocusUnit() ⇒ 焦点监视不可用")) return false end
 if not (type(UnitExists) == "function" and UnitExists("focus")) then
-out("\231\132\166\231\130\185\228\184\186\231\169\186 \226\135\146 \229\183\178\229\136\135\229\136\176\227\128\140\231\132\166\231\130\185\227\128\141\230\168\161\229\188\143\239\188\140\228\189\134**\231\142\176\229\156\168\230\178\161\230\156\137\231\132\166\231\130\185\231\155\174\230\160\135**\239\188\136\229\133\136 /eh \231\132\166\231\130\185 \232\174\190 \230\136\150\229\143\179\233\148\174\229\141\149\228\189\141\232\174\190\231\132\166\231\130\185\239\188\137")
+out(U.L("焦点为空 ⇒ 已切到「焦点」模式，但**现在没有焦点目标**（先 /eh 焦点 设 或右键单位设焦点）"))
 end
 UP_DT_UNIT_SET("focus")
-out("Debuff \232\174\161\230\151\182\230\148\185\228\184\186\231\155\145\232\167\134 **\231\132\166\231\130\185**\239\188\136\231\132\166\231\130\185\228\184\141\229\173\152\229\156\168\230\151\182\232\135\170\229\138\168\230\184\133\229\177\143\239\188\140\228\184\141\228\188\154\230\152\190\231\164\186\231\155\174\230\160\135\231\154\132\230\174\139\231\149\153\239\188\137")
+out(U.L("Debuff 计时改为监视 **焦点**（焦点不存在时自动清屏，不会显示目标的残留）"))
 return "focus"
 end
-if a == "\231\155\174\230\160\135" or a == "target" then
+if a == U.L("目标") or a == "target" then
 UP_DT_UNIT_SET("target")
-out("Debuff \232\174\161\230\151\182\230\148\185\229\155\158\231\155\145\232\167\134 **\231\155\174\230\160\135**")
+out(U.L("Debuff 计时改回监视 **目标**"))
 return "target"
 end
-out("\231\148\168\230\179\149\239\188\154/eh debuff \229\141\149\228\189\141 [\231\138\182\230\128\129|\231\132\166\231\130\185|\231\155\174\230\160\135]")
+out(U.L("用法：/eh debuff 单位 [状态|焦点|目标]"))
 return nil
 end
 
@@ -1173,20 +1173,20 @@ function UP_DT_CMD(msg)
 
 do
 local m = string.lower(tostring(msg or ""))
-local rest = string.match(m, "^debuff%s+\229\141\149\228\189\141%s*(.*)$")
+local rest = string.match(m, U.L("^debuff%s+单位%s*(.*)$"))
 if rest then return UP_DT_UNIT_CMD(rest) end
 end
 local s0 = string.gsub(tostring(msg or ""), "^%s*go%s+", "")
 local sub = string.match(s0, "^debuff%s*(%S*)$") or ""
-local simSec = tonumber(string.match(s0, "^debuff%s*\230\168\161\230\139\159%s*(%d+)"))
-if sub == "\230\168\161\230\139\159" or simSec then
+local simSec = tonumber(string.match(s0, U.L("^debuff%s*模拟%s*(%d+)")))
+if sub == U.L("模拟") or simSec then
 if not UP_DT_ENABLED() then UP_DT_SET(true) end
 sim.stopAt = now() + (simSec or 6)
 sim.n = math.max(1, math.min(MAX_SHOW, dtC().n))
-say(string.format("\231\155\174\230\160\135 debuff \229\134\183\229\141\180\230\151\182\233\151\180\239\188\154\230\168\161\230\139\159 %.0f \231\167\146\239\188\136%d \230\160\188\229\129\135\230\149\176\230\141\174\239\188\155\228\188\154\232\175\157\230\128\129\239\188\140\228\184\141\230\148\185\231\156\159\229\128\188\239\188\137", (simSec or 6), sim.n))
+say(string.format(U.L("目标 debuff 冷却时间：模拟 %.0f 秒（%d 格假数据；会话态，不改真值）"), (simSec or 6), sim.n))
 return true
 end
-if sub == "\230\128\167\232\131\189" or sub == "perf" then
+if sub == U.L("性能") or sub == "perf" then
 
 local function kb()
 if type(collectgarbage) ~= "function" then return nil end
@@ -1200,39 +1200,39 @@ for _ in pairs(overlays) do ov = ov + 1 end
 for _ in pairs(texFrames) do tf = tf + 1 end
 for _ in pairs(subs) do sb = sb + 1 end
 for _ in pairs(pending) do pd = pd + 1 end
-say(string.format("\231\155\174\230\160\135debuff \230\128\167\232\131\189\239\188\154\230\137\171\230\143\143 %d \230\172\161 \239\189\156 \231\187\152\229\136\182 %d \230\172\161 \239\189\156 \232\174\164\230\157\191 %d \230\172\161 \239\189\156 \229\155\158\230\148\182\229\155\190\230\160\135\229\177\130 %d \228\184\170",
+say(string.format(U.L("目标debuff 性能：扫描 %d 次 ｜ 绘制 %d 次 ｜ 认板 %d 次 ｜ 回收图标层 %d 个"),
 stat.scans, stat.paints, stat.maps, stat.ovPruned or 0))
-say(string.format("\227\128\128\232\161\168\232\167\132\230\168\161\239\188\154\230\157\161\231\155\174 %d\239\188\136\228\184\138\233\153\144 16\239\188\137\239\189\156 \229\190\133\232\174\164\233\162\134 %d\239\188\136\228\184\138\233\153\144 8\239\188\137\239\189\156 \229\155\190\230\160\135\229\177\130 %d \239\189\156 \231\186\185\231\144\134\230\152\160\229\176\132 %d \239\189\156 \232\174\162\233\152\133 %d \239\189\156 \231\180\175\232\174\161\230\150\176\229\187\186 %d",
+say(string.format(U.L("　表规模：条目 %d（上限 16）｜ 待认领 %d（上限 8）｜ 图标层 %d ｜ 纹理映射 %d ｜ 订阅 %d ｜ 累计新建 %d"),
 n, pd, ov, tf, sb, stat.ovCreated or 0))
 local m = kb()
-say(string.format("\227\128\128Lua \229\134\133\229\173\152\239\188\154%s KB%s", m and string.format("%.0f", m) or "\239\188\136\230\156\172\229\174\162\230\136\183\231\171\175\230\151\160 collectgarbage\239\188\137",
+say(string.format(U.L("　Lua 内存：%s KB%s"), m and string.format("%.0f", m) or U.L("（本客户端无 collectgarbage）"),
 (type(UP_UI_PX) == "function") and "" or ""))
-say("\227\128\128\229\184\184\233\169\187\230\136\144\230\156\172\239\188\154OnUpdate \230\175\143\229\184\167 1 \230\172\161 GetTime \230\175\148\232\190\131\239\188\136\229\133\179\231\157\128\231\155\180\230\142\165 return\239\188\137\194\183 \230\175\143 0.2s \228\184\128\230\172\161 16 \230\167\189 UnitDebuff \230\137\171\230\143\143 \194\183 \230\175\143 1s \233\135\141\230\137\171\228\184\128\230\172\161\229\174\162\230\136\183\231\171\175\229\155\190\230\160\135\239\188\136\229\142\159\229\156\176\229\164\141\231\148\168\232\161\168\239\188\137")
+say(U.L("　常驻成本：OnUpdate 每帧 1 次 GetTime 比较（关着直接 return）· 每 0.2s 一次 16 槽 UnitDebuff 扫描 · 每 1s 重扫一次客户端图标（原地复用表）"))
 return true
 end
-if sub == "\233\133\141\231\189\174" or sub == "cfg" then return UP_DT_CFG_OPEN() end
-if sub == "\229\188\128" or sub == "on" then return UP_DT_SET(true) end
-if sub == "\229\133\179" or sub == "off" then return UP_DT_SET(false) end
+if sub == U.L("配置") or sub == "cfg" then return UP_DT_CFG_OPEN() end
+if sub == U.L("开") or sub == "on" then return UP_DT_SET(true) end
+if sub == U.L("关") or sub == "off" then return UP_DT_SET(false) end
 local s = UP_DEBUFF_STATE()
 local c = s.cfg
-say(string.format("\227\128\128\229\188\128\229\133\179\230\157\165\230\186\144=%s \239\189\156 \232\138\130\230\139\141=%s \239\189\156 \229\184\167\229\183\178\229\187\186=%s", tostring(UP_DT_SRC and UP_DT_SRC() or "?"), tostring(tickOn and "on" or "off"), tostring(built)))
-say(string.format("\231\155\174\230\160\135debuff\229\128\146\232\174\161\230\151\182\239\188\154%s \239\189\156 \232\161\168=%s \239\189\156 \231\155\174\230\160\135=%s \239\189\156 \230\157\161\230\149\176=%d \239\189\156 \229\183\178\229\133\165\232\180\166 %d \239\189\156 \229\173\166\228\185\160 %d",
-UP_DT_ENABLED() and "\229\188\128" or "\229\133\179", s.hasTable and "\229\156\168" or "\231\188\186", tostring(s.target or "\230\151\160"),
+say(string.format(U.L("　开关来源=%s ｜ 节拍=%s ｜ 帧已建=%s"), tostring(UP_DT_SRC and UP_DT_SRC() or "?"), tostring(tickOn and "on" or "off"), tostring(built)))
+say(string.format(U.L("目标debuff倒计时：%s ｜ 表=%s ｜ 目标=%s ｜ 条数=%d ｜ 已入账 %d ｜ 学习 %d"),
+UP_DT_ENABLED() and U.L("开") or U.L("关"), s.hasTable and U.L("在") or U.L("缺"), tostring(s.target or U.L("无")),
 s.entries, s.added, s.learned))
-say(string.format("\227\128\128\229\143\130\230\149\176\239\188\154\228\184\170\230\149\176=%d \230\175\143\232\161\140=%d \229\155\190\230\160\135=%d \229\173\151\229\143\183=%d \233\151\180\232\183\157=%d \229\128\146\232\174\161\230\151\182=%s \233\148\154\231\130\185=%d \229\164\180\229\131\143\230\149\176\229\173\151=%s X=%d Y=%d \239\189\156 px(22)=%s",
-c.n, c.perRow, c.icon, c.font, c.sp, (c.cd ~= 0) and "\229\188\128" or "\229\133\179", c.anchor, (c.tf ~= 0) and "\229\188\128" or "\229\133\179",
+say(string.format(U.L("　参数：个数=%d 每行=%d 图标=%d 字号=%d 间距=%d 倒计时=%s 锚点=%d 头像数字=%s X=%d Y=%d ｜ px(22)=%s"),
+c.n, c.perRow, c.icon, c.font, c.sp, (c.cd ~= 0) and U.L("开") or U.L("关"), c.anchor, (c.tf ~= 0) and U.L("开") or U.L("关"),
 c.ox, c.oy, tostring(px(22))))
-if DT_TIPDEBUG then say("\227\128\128\229\183\165\229\133\183\230\143\144\231\164\186\232\175\187\229\143\150\239\188\154" .. tostring(DT_TIPDEBUG)) end
-say("\227\128\128\229\164\180\229\131\143\229\155\190\230\160\135\232\174\164\233\162\134\239\188\154" .. tostring(DT_OVDEBUG or "\232\191\152\230\178\161\232\183\145\229\136\176\239\188\136\229\188\128\229\133\179\229\133\179\231\157\128 / \232\191\152\230\178\161\231\148\187\232\191\135\228\184\128\230\139\141\239\188\137"))
+if DT_TIPDEBUG then say(U.L("　工具提示读取：") .. tostring(DT_TIPDEBUG)) end
+say(U.L("　头像图标认领：") .. tostring(DT_OVDEBUG or U.L("还没跑到（开关关着 / 还没画过一拍）")))
 local list = s.list or {}
-if table.getn(list) == 0 then say("\227\128\128\239\188\136\231\155\174\230\160\135\232\186\171\228\184\138\230\178\161\230\156\137 debuff\239\188\137") return true end
+if table.getn(list) == 0 then say(U.L("　（目标身上没有 debuff）")) return true end
 for i = 1, table.getn(list) do
 local e = list[i]
-local left = e.left and string.format("%.1fs", e.left) or (e.blind and "\230\156\170\231\159\165" or "\226\128\148")
-say(string.format("\227\128\128%d. %s%s \239\189\156 %s \239\189\156 \230\151\182\233\149\191 %s\239\188\136%s\239\188\137%s", i, tostring(e.name or "(\230\156\170\232\174\164\229\135\186)"),
+local left = e.left and string.format("%.1fs", e.left) or (e.blind and U.L("未知") or "\226\128\148")
+say(string.format(U.L("　%d. %s%s ｜ %s ｜ 时长 %s（%s）%s"), i, tostring(e.name or U.L("(未认出)")),
 (e.count and e.count > 1) and (" x" .. e.count) or "", left,
-e.dur and string.format("%.1fs", e.dur) or "\226\128\148", tostring(e.src or "\230\156\170\231\159\165"),
-e.mine and "" or " \239\189\156 \233\157\158\230\156\172\230\143\146\228\187\182\230\150\189\229\138\160"))
+e.dur and string.format("%.1fs", e.dur) or "\226\128\148", tostring(e.src or U.L("未知")),
+e.mine and "" or U.L(" ｜ 非本插件施加")))
 end
 return true
 end
@@ -1300,7 +1300,7 @@ local root = cfgRootTable()
 if type(root) == "table" then root.debuffCfg = nil end
 dtC() dtRebuild()
 if type(UP_DT_SAVE_CFG) == "function" then pcall(UP_DT_SAVE_CFG) end
-say("\231\155\174\230\160\135 debuff \229\134\183\229\141\180\230\151\182\233\151\180\239\188\154\229\143\130\230\149\176\229\183\178\230\129\162\229\164\141\233\187\152\232\174\164")
+say(U.L("目标 debuff 冷却时间：参数已恢复默认"))
 return true
 end
 if type(c[k]) == "number" then c[k] = tonumber(v) or c[k] end
@@ -1312,7 +1312,7 @@ mapAt = -1
 local back = cfgRoot()
 local okBack = (type(back) == "table" and tostring(back[k]) == tostring(c[k]))
 if not okBack then
-say(string.format("\231\155\174\230\160\135 debuff \229\134\183\229\141\180\230\151\182\233\151\180\239\188\154%s = %s  \226\154\160\229\173\152\230\161\163\232\175\187\229\155\158\228\184\141\228\184\128\232\135\180\239\188\136\232\175\187\229\155\158=%s\239\188\137",
+say(string.format(U.L("目标 debuff 冷却时间：%s = %s  ⚠存档读回不一致（读回=%s）"),
 tostring(k), tostring(c[k]), tostring(type(back) == "table" and back[k] or nil)))
 end
 return true
@@ -1464,7 +1464,7 @@ f.bgTex = bg
 local title = f:CreateFontString(nil, "OVERLAY")
 pcall(title.SetFont, title, fontPath(), 18, "")
 pcall(title.SetPoint, title, "TOP", f, "TOP", 0, -10)
-pcall(title.SetText, title, "状态监控")
+pcall(title.SetText, title, U.L("状态监控"))
 -- ===== 选项卡：减益 / 增益 / 重点 / 减益外观 / 增益外观 / 名单 =====
 local TAB_ROWS = { 7, 5, 8, 7, 7, 13 }
 CFG.tab = tonumber(CFG.tab) or 1
@@ -1534,14 +1534,14 @@ local function applyTab()
     end
   end
   if resetBtnRef and resetBtnRef.fs then
-    pcall(resetBtnRef.fs.SetText, resetBtnRef.fs, (CFG.tab == 6) and "清空名单" or "恢复本页默认")
+    pcall(resetBtnRef.fs.SetText, resetBtnRef.fs, (CFG.tab == 6) and U.L("清空名单") or U.L("恢复本页默认"))
   end
   local rows, pitch, h = tabGeom(CFG.tab)
   if CFG.cont[CFG.tab] then layoutRows(CFG.cont[CFG.tab], pitch) end
   pcall(f.SetHeight, f, h)
 end
 CFG.applyTab = applyTab
-local TAB_NAMES = { "减益", "增益", "重点", "减益外观", "增益外观", "名单" }
+local TAB_NAMES = { U.L("减益"), U.L("增益"), U.L("重点"), U.L("减益外观"), U.L("增益外观"), U.L("名单") }
 local i
 for i = 1, 6 do
   local c = CreateFrame("Frame", nil, f)
@@ -1613,7 +1613,7 @@ local function ensureInput()
   local ph = textLayer:CreateFontString(nil, "OVERLAY")
   if ph.SetFont then pcall(ph.SetFont, ph, fontPath(), 13, "") end
   pcall(ph.SetPoint, ph, "LEFT", listEdit, "LEFT", 6, 0)
-  pcall(ph.SetText, ph, "输入 Buff 名字")
+  pcall(ph.SetText, ph, U.L("输入 Buff 名字"))
   if ph.SetTextColor then pcall(ph.SetTextColor, ph, 0.55, 0.53, 0.48) end
   listEdit.placeholder = ph
   local shownText = textLayer:CreateFontString(nil, "OVERLAY")
@@ -1676,16 +1676,16 @@ local function addTo(kind)
   if refreshLists then refreshLists() end
 end
 ensureInput()
-btn(c3, 18, -40, 120, 26, "加入黑名单", function() addTo("black") end)
-btn(c3, 146, -40, 120, 26, "加入白名单", function() addTo("white") end)
-btn(c3, 274, -40, 120, 26, "加入重点", function() addTo("priority") end)
+btn(c3, 18, -40, 120, 26, U.L("加入黑名单"), function() addTo("black") end)
+btn(c3, 146, -40, 120, 26, U.L("加入白名单"), function() addTo("white") end)
+btn(c3, 274, -40, 120, 26, U.L("加入重点"), function() addTo("priority") end)
 
 -- 增益时间过滤：剩余超过 N 秒的不显示，之后降到 N 以下也不再出现（0 = 关）
 -- 位置：和「加入白/黑名单」同一行，靠右（x 274..440）
 local timeLbl = c3:CreateFontString(nil, "OVERLAY")
 if timeLbl.SetFont then pcall(timeLbl.SetFont, timeLbl, fontPath(), 13, "") end
 pcall(timeLbl.SetPoint, timeLbl, "TOPLEFT", c3, "TOPLEFT", 18, -79)
-pcall(timeLbl.SetText, timeLbl, "增益过滤(秒)")
+pcall(timeLbl.SetText, timeLbl, U.L("增益过滤(秒)"))
 
 local timeEdit = CreateFrame("EditBox", "UplusBuffTimeInput", c3)
 pcall(timeEdit.SetWidth, timeEdit, 56)
@@ -1755,7 +1755,7 @@ end
 
 local function applyTime()
   if type(UP_BUFF_TIME_SET) ~= "function" then
-    timeSay("增益过滤：buff 监控未加载")
+    timeSay(U.L("增益过滤：buff 监控未加载"))
     return
   end
   local t = ""
@@ -1771,23 +1771,23 @@ local function applyTime()
   if refreshLists then refreshLists() end
   if showTimeVal then showTimeVal() end
   if n > 0 then
-    timeSay("增益过滤：剩余超过 " .. n .. " 秒的不显示，之后也不再出现")
+    timeSay(U.L("增益过滤：剩余超过 ") .. n .. U.L(" 秒的不显示，之后也不再出现"))
   else
-    timeSay("增益过滤：已关闭")
+    timeSay(U.L("增益过滤：已关闭"))
   end
 end
 if timeEdit.SetScript then
   timeEdit:SetScript("OnEnterPressed", function() applyTime() end)
   timeEdit:SetScript("OnEditFocusLost", function() applyTime() end)
 end
-local timeApply = btn(c3, 178, -74, 48, 26, "应用", applyTime)
-local timeOff = btn(c3, 230, -74, 34, 26, "关", function()
+local timeApply = btn(c3, 178, -74, 48, 26, U.L("应用"), applyTime)
+local timeOff = btn(c3, 230, -74, 34, 26, U.L("关"), function()
   if type(UP_BUFF_TIME_SET) == "function" then pcall(UP_BUFF_TIME_SET, 0) end
   if timeEdit.SetText then pcall(timeEdit.SetText, timeEdit, "0") end
   syncTimeEditText()
   if refreshLists then refreshLists() end
   if showTimeVal then showTimeVal() end
-  timeSay("增益过滤：已关闭")
+  timeSay(U.L("增益过滤：已关闭"))
 end)
 
 -- 当前值另画一份（客户端主题可能让 EditBox 里的字看不见）
@@ -1800,7 +1800,7 @@ showTimeVal = function()
   if not timeVal or not timeVal.SetText then return end
   local cur = (type(UP_BUFF_TIME_GET) == "function") and (UP_BUFF_TIME_GET() or 0) or 0
   if cur < 0 then cur = 0 end
-  pcall(timeVal.SetText, timeVal, (cur > 0) and ("当前 " .. cur .. " 秒") or "不过滤")
+  pcall(timeVal.SetText, timeVal, (cur > 0) and (U.L("当前 ") .. cur .. U.L(" 秒")) or U.L("不过滤"))
 end
 
 -- 供测试/诊断取用
@@ -1812,15 +1812,15 @@ function UP_DT_BUFFTIME_UI() return PTIME_UI end
 local colH1 = c3:CreateFontString(nil, "OVERLAY")
 if colH1.SetFont then pcall(colH1.SetFont, colH1, fontPath(), 13, "") end
 pcall(colH1.SetPoint, colH1, "TOPLEFT", c3, "TOPLEFT", 18, -106)
-pcall(colH1.SetText, colH1, "增益黑名单")
+pcall(colH1.SetText, colH1, U.L("增益黑名单"))
 local colH2 = c3:CreateFontString(nil, "OVERLAY")
 if colH2.SetFont then pcall(colH2.SetFont, colH2, fontPath(), 13, "") end
 pcall(colH2.SetPoint, colH2, "TOPLEFT", c3, "TOPLEFT", 153, -106)
-pcall(colH2.SetText, colH2, "增益白名单")
+pcall(colH2.SetText, colH2, U.L("增益白名单"))
 local colH3 = c3:CreateFontString(nil, "OVERLAY")
 if colH3.SetFont then pcall(colH3.SetFont, colH3, fontPath(), 13, "") end
 pcall(colH3.SetPoint, colH3, "TOPLEFT", c3, "TOPLEFT", 288, -106)
-pcall(colH3.SetText, colH3, "重点监控")
+pcall(colH3.SetText, colH3, U.L("重点监控"))
 
 -- 三列条目（点一下就删掉）
 local function makeCol(x, w)
@@ -1845,9 +1845,9 @@ local rowsPriority = makeCol(288, 126)
 
 refreshLists = function()
   local L = (type(UP_BUFF_LISTS) == "function") and UP_BUFF_LISTS() or { white = {}, black = {}, priority = {}, wN = 0, bN = 0, pN = 0 }
-  pcall(colH1.SetText, colH1, "增益黑名单（" .. tostring(L.bN or 0) .. "）")
-  pcall(colH2.SetText, colH2, "增益白名单（" .. tostring(L.wN or 0) .. "）")
-  pcall(colH3.SetText, colH3, "重点监控（" .. tostring(L.pN or 0) .. "）")
+  pcall(colH1.SetText, colH1, U.L("增益黑名单（") .. tostring(L.bN or 0) .. "）")
+  pcall(colH2.SetText, colH2, U.L("增益白名单（") .. tostring(L.wN or 0) .. "）")
+  pcall(colH3.SetText, colH3, U.L("重点监控（") .. tostring(L.pN or 0) .. "）")
   local function fill(rows, list, kind)
     local k
     for k = 1, table.getn(rows) do
@@ -1893,110 +1893,110 @@ local function bSet(v) if type(UP_BUFF_SET) == "function" then pcall(UP_BUFF_SET
 local function bCfg(k, v) if type(UP_BUFF_CFG_SET) == "function" then pcall(UP_BUFF_CFG_SET, k, v) end end
 
 -- ---- 减益（目标 debuff 窗口）----
-CFG.rows.on = cfgRow(c1, 0, "启用", function() return UP_DT_ENABLED() and 1 or 0 end,
+CFG.rows.on = cfgRow(c1, 0, U.L("启用"), function() return UP_DT_ENABLED() and 1 or 0 end,
 function() UP_DT_SET(not UP_DT_ENABLED()) end,
-function(v) return (v ~= 0) and "开" or "关" end)
-CFG.rows.n = cfgRow(c1, 34, "个数（1~20）", function() return dtC().n end,
+function(v) return (v ~= 0) and U.L("开") or U.L("关") end)
+CFG.rows.n = cfgRow(c1, 34, U.L("个数（1~20）"), function() return dtC().n end,
 function(d) UP_DT_CFG_SET("n", dtC().n + d) end, function(v) return tostring(v) end)
-CFG.rows.cd = cfgRow(c1, 68, "倒计时", function() return dtC().cd end,
+CFG.rows.cd = cfgRow(c1, 68, U.L("倒计时"), function() return dtC().cd end,
 function() UP_DT_CFG_SET("cd", (dtC().cd ~= 0) and 0 or 1) end,
-function(v) return (v ~= 0) and "开" or "关" end)
-CFG.rows.anchor = cfgRow(c1, 102, "位置锚点", function() return dtC().anchor end,
+function(v) return (v ~= 0) and U.L("开") or U.L("关") end)
+CFG.rows.anchor = cfgRow(c1, 102, U.L("位置锚点"), function() return dtC().anchor end,
 function(d)
 local a = dtC().anchor + d
 if a > 4 then a = 1 elseif a < 1 then a = 4 end
 UP_DT_CFG_SET("anchor", a)
 end,
-function(v) return ({ "目标姓名版下方", "目标框体下方", "屏幕中央", "不显示" })[math.max(1, math.min(4, v))] or "?" end)
-CFG.rows.tf = cfgRow(c1, 136, "头像上数字", function() return dtC().tf end,
+function(v) return ({ U.L("目标姓名版下方"), U.L("目标框体下方"), U.L("屏幕中央"), U.L("不显示") })[math.max(1, math.min(4, v))] or "?" end)
+CFG.rows.tf = cfgRow(c1, 136, U.L("头像上数字"), function() return dtC().tf end,
 function() UP_DT_CFG_SET("tf", (dtC().tf ~= 0) and 0 or 1) end,
-function(v) return (v ~= 0) and "开" or "关" end)
-CFG.rows.noIcon = cfgRow(c1, 170, "显示图标", function() return dtC().noIcon end,
+function(v) return (v ~= 0) and U.L("开") or U.L("关") end)
+CFG.rows.noIcon = cfgRow(c1, 170, U.L("显示图标"), function() return dtC().noIcon end,
 function() UP_DT_CFG_SET("noIcon", (dtC().noIcon == 0) and 1 or 0) end,
-function(v) return (v == 0) and "开" or "关" end)
-CFG.rows.onlyMine = cfgRow(c1, 204, "只显示自己的", function() return dtC().onlyMine end,
+function(v) return (v == 0) and U.L("开") or U.L("关") end)
+CFG.rows.onlyMine = cfgRow(c1, 204, U.L("只显示自己的"), function() return dtC().onlyMine end,
 function() UP_DT_CFG_SET("onlyMine", (dtC().onlyMine == 0) and 1 or 0) end,
-function(v) return (v ~= 0) and "开" or "关" end)
-CFG.rows.perRow = cfgRow(c4, 0, "每行最多（1~8）", function() return dtC().perRow end,
+function(v) return (v ~= 0) and U.L("开") or U.L("关") end)
+CFG.rows.perRow = cfgRow(c4, 0, U.L("每行最多（1~8）"), function() return dtC().perRow end,
 function(d) UP_DT_CFG_SET("perRow", dtC().perRow + d) end, function(v) return tostring(v) end)
-CFG.rows.font = cfgRow(c4, 34, "字号（7~32）", function() return dtC().font end,
+CFG.rows.font = cfgRow(c4, 34, U.L("字号（7~32）"), function() return dtC().font end,
 function(d) UP_DT_CFG_SET("font", dtC().font + d) end, function(v) return tostring(v) end)
-CFG.rows.sp = cfgRow(c4, 68, "图标间距（0~16）", function() return dtC().sp end,
+CFG.rows.sp = cfgRow(c4, 68, U.L("图标间距（0~16）"), function() return dtC().sp end,
 function(d) UP_DT_CFG_SET("sp", dtC().sp + d) end, function(v) return tostring(v) end)
-CFG.rows.dir = cfgRow(c4, 102, "排列方向", function() return dtC().dir end,
+CFG.rows.dir = cfgRow(c4, 102, U.L("排列方向"), function() return dtC().dir end,
 function() UP_DT_CFG_SET("dir", (dtC().dir == 2) and 1 or 2) end,
-function(v) return (v == 2) and "向上" or "向下" end)
-CFG.rows.icon = cfgRow(c4, 136, "debuff 图标大小（32~64）", function() return dtC().icon end,
+function(v) return (v == 2) and U.L("向上") or U.L("向下") end)
+CFG.rows.icon = cfgRow(c4, 136, U.L("debuff 图标大小（32~64）"), function() return dtC().icon end,
 function(d) UP_DT_CFG_SET("icon", dtC().icon + d) end, function(v) return tostring(v) end)
-CFG.rows.ox = cfgRow(c4, 170, "debuff X 偏移", function() return dtC().ox end,
+CFG.rows.ox = cfgRow(c4, 170, U.L("debuff X 偏移"), function() return dtC().ox end,
 function(d) UP_DT_CFG_SET("ox", dtC().ox + d * 5) end, function(v) return tostring(v) end)
-CFG.rows.oy = cfgRow(c4, 204, "debuff Y 偏移", function() return dtC().oy end,
+CFG.rows.oy = cfgRow(c4, 204, U.L("debuff Y 偏移"), function() return dtC().oy end,
 function(d) UP_DT_CFG_SET("oy", dtC().oy + d * 2) end, function(v) return tostring(v) end)
 
 -- ---- 增益（玩家 Buff 监控窗口）----
-CFG.rows.bOn = cfgRow(c2, 0, "启用窗口", function() return bOn() and 1 or 0 end,
+CFG.rows.bOn = cfgRow(c2, 0, U.L("启用窗口"), function() return bOn() and 1 or 0 end,
 function() bSet(not bOn()) end,
-function(v) return (v ~= 0) and "开" or "关" end)
-CFG.rows.bN = cfgRow(c2, 34, "最多显示（1~16）", function() return dtC().bN or 8 end,
+function(v) return (v ~= 0) and U.L("开") or U.L("关") end)
+CFG.rows.bN = cfgRow(c2, 34, U.L("最多显示（1~16）"), function() return dtC().bN or 8 end,
 function(d) bCfg("bN", (tonumber(dtC().bN) or 8) + d) end,
 function(v) return tostring(v) end)
-CFG.rows.bTimed = cfgRow(c2, 68, "只显示有计时的", function() return dtC().bOnlyTimed or 1 end,
+CFG.rows.bTimed = cfgRow(c2, 68, U.L("只显示有计时的"), function() return dtC().bOnlyTimed or 1 end,
 function() bCfg("bOnlyTimed", ((tonumber(dtC().bOnlyTimed) or 1) == 1) and 0 or 1) end,
-function(v) return (tonumber(v) ~= 0) and "开" or "关" end)
-CFG.rows.bCombat = cfgRow(c2, 374, "只在战斗中显示", function() return dtC().bCombatOnly or 0 end,
+function(v) return (tonumber(v) ~= 0) and U.L("开") or U.L("关") end)
+CFG.rows.bCombat = cfgRow(c2, 374, U.L("只在战斗中显示"), function() return dtC().bCombatOnly or 0 end,
 function() bCfg("bCombatOnly", ((tonumber(dtC().bCombatOnly) or 0) == 1) and 0 or 1) end,
-function(v) return (tonumber(v) ~= 0) and "开" or "关" end)
-CFG.rows.bPerRow = cfgRow(c5, 0, "每行最多（1~8）", function() return dtC().bPerRow or 8 end,
+function(v) return (tonumber(v) ~= 0) and U.L("开") or U.L("关") end)
+CFG.rows.bPerRow = cfgRow(c5, 0, U.L("每行最多（1~8）"), function() return dtC().bPerRow or 8 end,
 function(d) bCfg("bPerRow", (tonumber(dtC().bPerRow) or 8) + d) end,
 function(v) return tostring(v) end)
-CFG.rows.bFont = cfgRow(c5, 34, "字号（7~32）", function() return dtC().bFont or 12 end,
+CFG.rows.bFont = cfgRow(c5, 34, U.L("字号（7~32）"), function() return dtC().bFont or 12 end,
 function(d) bCfg("bFont", (tonumber(dtC().bFont) or 12) + d) end,
 function(v) return tostring(v) end)
-CFG.rows.bSp = cfgRow(c5, 68, "图标间距（0~16）", function() return dtC().bSp or 4 end,
+CFG.rows.bSp = cfgRow(c5, 68, U.L("图标间距（0~16）"), function() return dtC().bSp or 4 end,
 function(d) bCfg("bSp", (tonumber(dtC().bSp) or 4) + d) end,
 function(v) return tostring(v) end)
-CFG.rows.bDir = cfgRow(c5, 102, "排列方向", function() return dtC().bDir or 1 end,
+CFG.rows.bDir = cfgRow(c5, 102, U.L("排列方向"), function() return dtC().bDir or 1 end,
 function() bCfg("bDir", ((tonumber(dtC().bDir) or 1) == 2) and 1 or 2) end,
-function(v) return (tonumber(v) == 2) and "向上" or "向下" end)
-CFG.rows.bIcon = cfgRow(c5, 136, "buff 图标大小（32~64）", function() return dtC().bIcon or 32 end,
+function(v) return (tonumber(v) == 2) and U.L("向上") or U.L("向下") end)
+CFG.rows.bIcon = cfgRow(c5, 136, U.L("buff 图标大小（32~64）"), function() return dtC().bIcon or 32 end,
 function(d) bCfg("bIcon", (tonumber(dtC().bIcon) or 32) + d) end,
 function(v) return tostring(v) end)
 local function bPos() if type(UP_BUFF_POS) == "function" then return UP_BUFF_POS() end return 0, 0 end
-CFG.rows.bx = cfgRow(c5, 170, "buff X 偏移", function() return (bPos()) end,
+CFG.rows.bx = cfgRow(c5, 170, U.L("buff X 偏移"), function() return (bPos()) end,
 function(d) if type(UP_BUFF_MOVE) == "function" then UP_BUFF_MOVE(d * 5, 0) end end,
 function(v) return tostring(v) end)
-CFG.rows.by = cfgRow(c5, 204, "buff Y 偏移", function() local _, y = bPos() return y end,
+CFG.rows.by = cfgRow(c5, 204, U.L("buff Y 偏移"), function() local _, y = bPos() return y end,
 function(d) if type(UP_BUFF_MOVE) == "function" then UP_BUFF_MOVE(0, d * 2) end end,
 function(v) return tostring(v) end)
-CFG.rows.bOnlyMine = cfgRow(c2, 408, "只显示自己的", function() return (tonumber(dtC().bOnlyMine) ~= 0) and 1 or 0 end,
+CFG.rows.bOnlyMine = cfgRow(c2, 408, U.L("只显示自己的"), function() return (tonumber(dtC().bOnlyMine) ~= 0) and 1 or 0 end,
 function() bCfg("bOnlyMine", ((tonumber(dtC().bOnlyMine) or 1) == 1) and 0 or 1) end,
-function(v) return (tonumber(v) ~= 0) and "开" or "关" end)
+function(v) return (tonumber(v) ~= 0) and U.L("开") or U.L("关") end)
 local function pPos()
   if type(UP_BUFF_PRIORITY_POS) == "function" then return UP_BUFF_PRIORITY_POS() end
   return 0, 90
 end
-CFG.rows.pOn = cfgRow(c6, 0, "启用重点", function() return (tonumber(dtC().pOn) ~= 0) and 1 or 0 end,
+CFG.rows.pOn = cfgRow(c6, 0, U.L("启用重点"), function() return (tonumber(dtC().pOn) ~= 0) and 1 or 0 end,
 function() bCfg("pOn", ((tonumber(dtC().pOn) or 1) == 1) and 0 or 1) end,
-function(v) return (tonumber(v) ~= 0) and "开" or "关" end)
-CFG.rows.pIcon = cfgRow(c6, 34, "重点图标大小（32~64）", function() return dtC().pIcon or 32 end,
+function(v) return (tonumber(v) ~= 0) and U.L("开") or U.L("关") end)
+CFG.rows.pIcon = cfgRow(c6, 34, U.L("重点图标大小（32~64）"), function() return dtC().pIcon or 32 end,
 function(d) bCfg("pIcon", (tonumber(dtC().pIcon) or 32) + d) end,
 function(v) return tostring(v) end)
-CFG.rows.pCombat = cfgRow(c6, 68, "只在战斗中显示", function() return dtC().pCombatOnly or 0 end,
+CFG.rows.pCombat = cfgRow(c6, 68, U.L("只在战斗中显示"), function() return dtC().pCombatOnly or 0 end,
 function() bCfg("pCombatOnly", ((tonumber(dtC().pCombatOnly) or 0) == 1) and 0 or 1) end,
-function(v) return (tonumber(v) ~= 0) and "开" or "关" end)
-CFG.rows.pFont = cfgRow(c6, 102, "重点字号（7~32）", function() return dtC().pFont or 12 end,
+function(v) return (tonumber(v) ~= 0) and U.L("开") or U.L("关") end)
+CFG.rows.pFont = cfgRow(c6, 102, U.L("重点字号（7~32）"), function() return dtC().pFont or 12 end,
 function(d) bCfg("pFont", (tonumber(dtC().pFont) or 12) + d) end,
 function(v) return tostring(v) end)
-CFG.rows.pSp = cfgRow(c6, 136, "重点图标间距（0~16）", function() return dtC().pSp or 4 end,
+CFG.rows.pSp = cfgRow(c6, 136, U.L("重点图标间距（0~16）"), function() return dtC().pSp or 4 end,
 function(d) bCfg("pSp", (tonumber(dtC().pSp) or 4) + d) end,
 function(v) return tostring(v) end)
-CFG.rows.pPerRow = cfgRow(c6, 170, "显示图标（1~5）", function() return math.min(5, tonumber(dtC().pPerRow) or 5) end,
+CFG.rows.pPerRow = cfgRow(c6, 170, U.L("显示图标（1~5）"), function() return math.min(5, tonumber(dtC().pPerRow) or 5) end,
 function(d) bCfg("pPerRow", math.min(5, (tonumber(dtC().pPerRow) or 5)) + d) end,
 function(v) return tostring(v) end)
-CFG.rows.px = cfgRow(c6, 204, "重点监控 X 偏移", function() return (pPos()) end,
+CFG.rows.px = cfgRow(c6, 204, U.L("重点监控 X 偏移"), function() return (pPos()) end,
 function(d) if type(UP_BUFF_PRIORITY_MOVE) == "function" then UP_BUFF_PRIORITY_MOVE(d * 5, 0) end end,
 function(v) return tostring(v) end)
-CFG.rows.py = cfgRow(c6, 238, "重点监控 Y 偏移", function() local _, y = pPos() return y end,
+CFG.rows.py = cfgRow(c6, 238, U.L("重点监控 Y 偏移"), function() local _, y = pPos() return y end,
 function(d) if type(UP_BUFF_PRIORITY_MOVE) == "function" then UP_BUFF_PRIORITY_MOVE(0, d * 2) end end,
 function(v) return tostring(v) end)
 -- 名单行：一行标签 + 一个按钮
@@ -2019,7 +2019,7 @@ local function cfgBtnRow(parent, y, label, btnText, onClick)
   end
   return function()
     local L = (type(UP_BUFF_LISTS) == "function") and UP_BUFF_LISTS() or { wN = 0, bN = 0 }
-    local ok, v = pcall(fs.SetText, fs, string.format("%s（白 %d / 黑 %d）", label, tonumber(L.wN) or 0, tonumber(L.bN) or 0))
+    local ok, v = pcall(fs.SetText, fs, string.format(U.L("%s（白 %d / 黑 %d）"), label, tonumber(L.wN) or 0, tonumber(L.bN) or 0))
   end
 end
 local function bPos() if type(UP_BUFF_POS) == "function" then return UP_BUFF_POS() end return 0, 0 end
@@ -2049,17 +2049,17 @@ local function ConfirmFrame()
   local fs = c:CreateFontString(nil, "OVERLAY")
   if fs.SetFont then pcall(fs.SetFont, fs, fontPath(), 15, "") end
   pcall(fs.SetPoint, fs, "TOP", c, "TOP", 0, -20)
-  pcall(fs.SetText, fs, "确定清空黑/白/重点名单？")
+  pcall(fs.SetText, fs, U.L("确定清空黑/白/重点名单？"))
   local ok = CreateFrame("Button", nil, c)
   ok:SetWidth(100) ok:SetHeight(28)
   pcall(ok.SetPoint, ok, "BOTTOMLEFT", c, "BOTTOMLEFT", 24, 16)
   local okfs = cfgSkin(ok, 14)
-  pcall(ok.SetText, ok, "清空")
+  pcall(ok.SetText, ok, U.L("清空"))
   local cancel = CreateFrame("Button", nil, c)
   cancel:SetWidth(100) cancel:SetHeight(28)
   pcall(cancel.SetPoint, cancel, "BOTTOMRIGHT", c, "BOTTOMRIGHT", -24, 16)
   local cfs = cfgSkin(cancel, 14)
-  pcall(cancel.SetText, cancel, "取消")
+  pcall(cancel.SetText, cancel, U.L("取消"))
   ok:SetScript("OnClick", function()
     if c.onOK then pcall(c.onOK) end
     pcall(c.Hide, c)
@@ -2088,7 +2088,7 @@ local reset = CreateFrame("Button", nil, f)
 pcall(reset.SetFrameLevel, reset, 210) reset:SetWidth(110) reset:SetHeight(32)
 pcall(reset.SetPoint, reset, "BOTTOMLEFT", f, "BOTTOMLEFT", 18, 14)
 reset.fs = cfgSkin(reset, 15)
-resetBtnRef = reset pcall(reset.SetText, reset, "\230\129\162\229\164\141\230\156\172\233\161\181")
+resetBtnRef = reset pcall(reset.SetText, reset, U.L("恢复本页"))
 reset:SetScript("OnClick", function()
 if CFG.tab == 6 then
 -- 清空名单要二次确认
@@ -2107,41 +2107,41 @@ end)
 local simBtn = CreateFrame("Button", nil, f) simBtn:SetWidth(110) simBtn:SetHeight(32)
 pcall(simBtn.SetFrameLevel, simBtn, 210)
 pcall(simBtn.SetPoint, simBtn, "BOTTOM", f, "BOTTOM", 0, 14)
-cfgSkin(simBtn, 15) pcall(simBtn.SetText, simBtn, "\230\168\161\230\139\159")
+cfgSkin(simBtn, 15) pcall(simBtn.SetText, simBtn, U.L("模拟"))
 simBtn:SetScript("OnClick", function()
 if CFG.tab == 2 or CFG.tab == 5 then
 if type(UP_BUFF_SIM_ACTIVE) == "function" and UP_BUFF_SIM_ACTIVE() then
 pcall(UP_BUFF_SIM, 0)
-say("增益监控窗：模拟已停")
+say(U.L("增益监控窗：模拟已停"))
 elseif not (type(UP_BUFF_ENABLED) == "function" and UP_BUFF_ENABLED()) then
-say("增益监控窗：功能当前关闭 → 先在状态监控里打开「启用窗口」")
+say(U.L("增益监控窗：功能当前关闭 → 先在状态监控里打开「启用窗口」"))
 else
 pcall(UP_BUFF_SIM, 10)
-say("增益监控窗：模拟 10 秒（假图标占位，不含真实值）")
+say(U.L("增益监控窗：模拟 10 秒（假图标占位，不含真实值）"))
 end
 return
 end
 if CFG.tab == 3 then
 if type(UP_BUFF_PRIORITY_SIM_ACTIVE) == "function" and UP_BUFF_PRIORITY_SIM_ACTIVE() then
 pcall(UP_BUFF_PRIORITY_SIM, 0)
-say("重点监控窗：模拟已停")
+say(U.L("重点监控窗：模拟已停"))
 elseif not (type(UP_BUFF_PRIORITY_ENABLED) == "function" and UP_BUFF_PRIORITY_ENABLED()) then
-say("重点监控窗：功能当前关闭 → 先在状态监控里打开「启用重点」")
+say(U.L("重点监控窗：功能当前关闭 → 先在状态监控里打开「启用重点」"))
 else
 pcall(UP_BUFF_PRIORITY_SIM, 10)
-say("重点监控窗：模拟 10 秒（假图标占位，不含真实值）")
+say(U.L("重点监控窗：模拟 10 秒（假图标占位，不含真实值）"))
 end
 return
 end
 if sim.stopAt > now() then
-sim.stopAt = 0 say("\231\155\174\230\160\135 debuff \229\134\183\229\141\180\230\151\182\233\151\180\239\188\154\230\168\161\230\139\159\229\183\178\229\129\156")
+sim.stopAt = 0 say(U.L("目标 debuff 冷却时间：模拟已停"))
 elseif not UP_DT_ENABLED() then
 
-say("\231\155\174\230\160\135 debuff \229\134\183\229\141\180\230\151\182\233\151\180\239\188\154\229\138\159\232\131\189\229\189\147\229\137\141\229\133\179\233\151\173 \226\135\146 \229\133\136\229\156\168\229\183\165\229\133\183\231\174\177\229\139\190\228\184\138\227\128\140\231\155\174\230\160\135 debuff \229\134\183\229\141\180\230\151\182\233\151\180\227\128\141\239\188\140\230\168\161\230\139\159\230\137\141\228\188\154\231\148\168\229\135\186\230\157\165")
+say(U.L("目标 debuff 冷却时间：功能当前关闭 ⇒ 先在工具箱勾上「目标 debuff 冷却时间」，模拟才会用出来"))
 else
 sim.stopAt = now() + 10
 sim.n = math.max(1, math.min(MAX_SHOW, dtC().n))
-say("\231\155\174\230\160\135 debuff \229\134\183\229\141\180\230\151\182\233\151\180\239\188\154\230\168\161\230\139\159 10 \231\167\146\239\188\136\229\129\135\230\149\176\230\141\174\239\188\155\228\188\154\232\175\157\230\128\129\239\188\140\228\184\141\230\148\185\231\156\159\229\128\188\239\188\137")
+say(U.L("目标 debuff 冷却时间：模拟 10 秒（假数据；会话态，不改真值）"))
 end
 end)
 simBtnRef = simBtn
@@ -2150,7 +2150,7 @@ applyTab()
 local close2 = CreateFrame("Button", nil, f) close2:SetWidth(110) close2:SetHeight(32)
 pcall(close2.SetFrameLevel, close2, 210)
 pcall(close2.SetPoint, close2, "BOTTOMRIGHT", f, "BOTTOMRIGHT", -18, 14)
-cfgSkin(close2, 15) pcall(close2.SetText, close2, "\229\133\179\233\151\173")
+cfgSkin(close2, 15) pcall(close2.SetText, close2, U.L("关闭"))
 close2:SetScript("OnClick", function() pcall(f.Hide, f) sim.stopAt = 0 end)
 if CFG.applyTab then pcall(CFG.applyTab) end
 CFG.f = f
@@ -2168,12 +2168,12 @@ r.get = function() return UP_DT_ENABLED() end
 r.set = function(v) UP_DT_SET(v and true or false) end
 if type(r.extra) == "table" and type(r.extra.Hide) == "function" then r.extra:Hide() end
 if type(r.add) == "table" and type(r.add.text) == "table" and type(r.add.btn) == "table" then
-r.add.text:SetText(L("DT_BTN_CFG", "\233\133\141\231\189\174"))
+r.add.text:SetText(L("DT_BTN_CFG", U.L("配置")))
 r.add.btn:Show()
 r.add.btn:SetScript("OnClick", function() UP_DT_CFG_OPEN() end)
 end
 if type(r.clr) == "table" and type(r.clr.text) == "table" and type(r.clr.btn) == "table" then
-r.clr.text:SetText(L("DT_BTN_STATE", "\231\138\182\230\128\129"))
+r.clr.text:SetText(L("DT_BTN_STATE", U.L("状态")))
 r.clr.btn:Show()
 r.clr.btn:SetScript("OnEnter", function()
 local tip = _G["GameTooltip"]
@@ -2183,10 +2183,10 @@ pcall(tip.SetOwner, tip, r.clr.btn, "ANCHOR_RIGHT")
 if type(tip.ClearLines) == "function" then pcall(tip.ClearLines, tip) end
 local s = UP_DEBUFF_STATE()
 local c = s.cfg
-pcall(tip.AddLine, tip, L("DT_BTN_STATE", "\231\138\182\230\128\129"), 1, 0.85, 0.30)
-pcall(tip.AddLine, tip, string.format("\231\155\174\230\160\135\239\188\154%s \239\189\156 \230\157\161\230\149\176\239\188\154%d \239\189\156 \230\151\182\233\149\191\232\161\168\239\188\154%s",
-tostring(s.target or "\230\151\160"), s.entries, s.hasTable and "\229\156\168" or "\231\188\186"), 0.80, 0.90, 1.00)
-pcall(tip.AddLine, tip, string.format("\229\143\130\230\149\176\239\188\154\228\184\170\230\149\176=%d \230\175\143\232\161\140=%d \229\155\190\230\160\135=%d \229\173\151\229\143\183=%d \233\151\180\232\183\157=%d",
+pcall(tip.AddLine, tip, L("DT_BTN_STATE", U.L("状态")), 1, 0.85, 0.30)
+pcall(tip.AddLine, tip, string.format(U.L("目标：%s ｜ 条数：%d ｜ 时长表：%s"),
+tostring(s.target or U.L("无")), s.entries, s.hasTable and U.L("在") or U.L("缺")), 0.80, 0.90, 1.00)
+pcall(tip.AddLine, tip, string.format(U.L("参数：个数=%d 每行=%d 图标=%d 字号=%d 间距=%d"),
 c.n, c.perRow, c.icon, c.font, c.sp), 0.80, 0.90, 1.00)
 pcall(tip.Show, tip)
 end)
@@ -2283,16 +2283,16 @@ UP_DT_INSTALL()
 
 function UP_DIAG_AURA()
 local say = function(m) if type(UP_SAY_FORCE) == "function" then pcall(UP_SAY_FORCE, m) else print(m) end end
-if type(UnitDebuff) ~= "function" then say("AURA \232\175\138\230\150\173\239\188\154UnitDebuff \228\184\141\229\156\168") return end
+if type(UnitDebuff) ~= "function" then say(U.L("AURA 诊断：UnitDebuff 不在")) return end
 local nowT = (type(GetTime) == "function") and GetTime() or 0
 local n = 0
-say(string.format("AURA \232\175\138\230\150\173\239\188\154UnitDebuff=%s \194\183 UnitAura=%s \194\183 \229\188\128\229\133\179=%s",
+say(string.format(U.L("AURA 诊断：UnitDebuff=%s · UnitAura=%s · 开关=%s"),
 tostring(type(UnitDebuff)), tostring(type(UnitAura)), tostring(type(UP_DT_ENABLED) == "function" and UP_DT_ENABLED() or "?")))
 for i = 1, 16 do
 local ok, tex, apps = pcall(UnitDebuff, "target", i)
 if not ok or not tex then break end
 n = n + 1
-local line = string.format("#%d tex=%s apps=%s", i, tostring(tex and "\230\156\137" or "\230\151\160"), tostring(apps))
+local line = string.format("#%d tex=%s apps=%s", i, tostring(tex and U.L("有") or U.L("无")), tostring(apps))
 if type(UnitAura) == "function" then
 
 local ok2, nm2, rk2, ic2, cnt2, dtype, dur, exp = pcall(UnitAura, "target", i, "HARMFUL")
@@ -2300,17 +2300,17 @@ if ok2 then
 local left = "?"
 if type(dur) == "number" and type(exp) == "number" and dur > 0 and exp > nowT then
 left = string.format("%.1f", exp - nowT)
-elseif type(dur) == "number" and dur == 0 then left = "0(\230\151\160\232\174\161\230\151\182)"
+elseif type(dur) == "number" and dur == 0 then left = U.L("0(无计时)")
 end
-line = line .. string.format(" \239\189\156type=%s dur=%s exp=%s \229\137\169\228\189\153=%s", tostring(dtype), tostring(dur), tostring(exp), left)
+line = line .. string.format(U.L(" ｜type=%s dur=%s exp=%s 剩余=%s"), tostring(dtype), tostring(dur), tostring(exp), left)
 else
-line = line .. " \239\189\156UnitAura \232\176\131\231\148\168\229\164\177\232\180\165"
+line = line .. U.L(" ｜UnitAura 调用失败")
 end
 end
 say(line)
 if n >= 10 then break end
 end
-if n == 0 then say("AURA \232\175\138\230\150\173\239\188\154\231\155\174\230\160\135\232\186\171\228\184\138\230\178\161\230\156\137 debuff\239\188\136\229\133\136\231\187\153\231\155\174\230\160\135\230\140\130\228\184\128\228\184\170\229\134\141\231\156\139\239\188\137") end
+if n == 0 then say(U.L("AURA 诊断：目标身上没有 debuff（先给目标挂一个再看）")) end
 return n
 end
 

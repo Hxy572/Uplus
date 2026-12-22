@@ -62,10 +62,10 @@ end
 -- 弹窗：服务器时间（拿不到就退回本地并标明）
 local function ServerText()
   local hm = ServerHM()
-  if hm then return "服务器时间 " .. hm end
+  if hm then return U.L("服务器时间 ") .. hm end
   local lh = LocalHM()
-  if lh then return "本地时间 " .. lh .. "（服务器时间不可用）" end
-  return "时间 --:--"
+  if lh then return U.L("本地时间 ") .. lh .. U.L("（服务器时间不可用）") end
+  return U.L("时间 --:--")
 end
 
 local function BuildClockWin()
@@ -163,36 +163,36 @@ function U.NativeLatencyDiag()
     local pname = "?"
     if okp and type(parent) == "table" and type(parent.GetName) == "function" then
       local okn, n = pcall(U.Method(parent, "GetName"), parent)
-      pname = (okn and n and n ~= "") and tostring(n) or "(无名父框)"
+      pname = (okn and n and n ~= "") and tostring(n) or U.L("(无名父框)")
     end
-    parts[#parts + 1] = "父框=" .. pname
+    parts[#parts + 1] = U.L("父框=") .. pname
     if type(parent) == "table" and type(parent.IsShown) == "function" then
       local ok, v = pcall(U.Method(parent, "IsShown"), parent)
-      parts[#parts + 1] = "父框显示=" .. (ok and tostring(v) or "?")
+      parts[#parts + 1] = U.L("父框显示=") .. (ok and tostring(v) or "?")
     end
     local ok1, shown = pcall(U.Method(f, "IsShown"), f)
     local ok2, alpha = pcall(U.Method(f, "GetAlpha"), f)
-    parts[#parts + 1] = string.format("自身 显示=%s alpha=%s",
+    parts[#parts + 1] = string.format(U.L("自身 显示=%s alpha=%s"),
       tostring(ok1 and shown), tostring(ok2 and alpha))
     local fill = rawget(_G, "MainMenuBarPerformanceBar")
     if fill then
       local okf, fshown = pcall(U.Method(fill, "IsShown"), fill)
-      parts[#parts + 1] = "贴图 显示=" .. tostring(okf and fshown)
+      parts[#parts + 1] = U.L("贴图 显示=") .. tostring(okf and fshown)
     end
     U.Say(table.concat(parts, "  "))
   else
-    U.Say("客户端延迟条：MainMenuBarPerformanceBarFrame 不存在")
+    U.Say(U.L("客户端延迟条：MainMenuBarPerformanceBarFrame 不存在"))
   end
 
   -- UnrealUI 的 HUD 延迟图标（金条 + 毫秒数字），这才是玩家看到的那个
   local m = rawget(_G, "UnrealUIMobile")
   local hl = m and m.hudLatency
   local parts2 = {}
-  parts2[#parts2 + 1] = "hudLatency=" .. (hl and "有" or "无")
+  parts2[#parts2 + 1] = "hudLatency=" .. (hl and U.L("有") or U.L("无"))
   if hl then
     if type(hl.Enabled) == "function" then
       local ok, v = pcall(hl.Enabled)
-      parts2[#parts2 + 1] = "开关=" .. (ok and tostring(v) or "?")
+      parts2[#parts2 + 1] = U.L("开关=") .. (ok and tostring(v) or "?")
     end
     local anchor = rawget(_G, "UnrealUIMobileLatencyAnchor")
     local icon = rawget(_G, "UnrealUIMobileLatency")
@@ -200,36 +200,36 @@ function U.NativeLatencyDiag()
       local ok1, shown = pcall(U.Method(anchor, "IsShown"), anchor)
       local ok2, alpha = pcall(U.Method(anchor, "GetAlpha"), anchor)
       local ok3, strata = pcall(U.Method(anchor, "GetFrameStrata"), anchor)
-      parts2[#parts2 + 1] = string.format("锚点 显示=%s alpha=%s 层级=%s",
+      parts2[#parts2 + 1] = string.format(U.L("锚点 显示=%s alpha=%s 层级=%s"),
         tostring(ok1 and shown), tostring(ok2 and alpha), tostring(ok3 and strata))
       if type(anchor.GetPoint) == "function" then
         local ok4, pt, rel, relTo, x, y = pcall(U.Method(anchor, "GetPoint"), anchor, 1)
         if ok4 and pt then
-          parts2[#parts2 + 1] = string.format("位置=%s (%s,%s)", tostring(pt), tostring(x), tostring(y))
+          parts2[#parts2 + 1] = string.format(U.L("位置=%s (%s,%s)"), tostring(pt), tostring(x), tostring(y))
         end
       end
       if type(anchor.GetWidth) == "function" then
         local ok5, w = pcall(U.Method(anchor, "GetWidth"), anchor)
         local ok6, h = pcall(U.Method(anchor, "GetHeight"), anchor)
-        parts2[#parts2 + 1] = string.format("大小=%sx%s", tostring(ok5 and w), tostring(ok6 and h))
+        parts2[#parts2 + 1] = string.format(U.L("大小=%sx%s"), tostring(ok5 and w), tostring(ok6 and h))
       end
     else
-      parts2[#parts2 + 1] = "锚点=无"
+      parts2[#parts2 + 1] = U.L("锚点=无")
     end
     if icon then
       local ok1, shown = pcall(U.Method(icon, "IsShown"), icon)
-      parts2[#parts2 + 1] = "图标显示=" .. tostring(ok1 and shown)
+      parts2[#parts2 + 1] = U.L("图标显示=") .. tostring(ok1 and shown)
     else
-      parts2[#parts2 + 1] = "图标=无"
+      parts2[#parts2 + 1] = U.L("图标=无")
     end
     if hl.icon then
       local oka, a = pcall(U.Method(hl.icon, "GetAlpha"), hl.icon)
-      parts2[#parts2 + 1] = "贴图alpha=" .. tostring(oka and a)
+      parts2[#parts2 + 1] = U.L("贴图alpha=") .. tostring(oka and a)
     end
     if hl.text then
       local okt, t = pcall(U.Method(hl.text, "GetText"), hl.text)
       local oka, a = pcall(U.Method(hl.text, "GetAlpha"), hl.text)
-      parts2[#parts2 + 1] = string.format("文字=%s alpha=%s", tostring(okt and t), tostring(oka and a))
+      parts2[#parts2 + 1] = string.format(U.L("文字=%s alpha=%s"), tostring(okt and t), tostring(oka and a))
     end
   end
   U.Say(table.concat(parts2, "  "))

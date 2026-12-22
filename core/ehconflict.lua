@@ -7,19 +7,19 @@ local U = Uplus
 
 local SPECS = {
   debuff = {
-    uplus = "目标 debuff 计时",
-    eh = "目标 debuff 计时",
-    why = "两边会各显示一份目标 debuff 计时。",
+    uplus = U.L("目标 debuff 计时"),
+    eh = U.L("目标 debuff 计时"),
+    why = U.L("两边会各显示一份目标 debuff 计时。"),
   },
   autoStand = {
-    uplus = "自动站立",
-    eh = "自动站立",
-    why = "两边都会响应“必须站立”错误，可能连续起身/坐下。",
+    uplus = U.L("自动站立"),
+    eh = U.L("自动站立"),
+    why = U.L("两边都会响应“必须站立”错误，可能连续起身/坐下。"),
   },
   dismount = {
-    uplus = "上马/下马助手",
-    eh = "上马/下马助手",
-    why = "两边会各显示一个上马按钮，并可能重复触发自动下马。",
+    uplus = U.L("上马/下马助手"),
+    eh = U.L("上马/下马助手"),
+    why = U.L("两边会各显示一个上马按钮，并可能重复触发自动下马。"),
   },
 }
 
@@ -197,17 +197,17 @@ function U.EHConflictPrompt(id, onUseUplus, onUseEvalHelp)
   local spec = SPECS[id]
   if not spec then return false end
   local c = MakeDialog()
-  c.title:SetText("检测到 EvalHelp 已开启「" .. spec.eh .. "」")
-  c.body:SetText(spec.why .. "\n请选择要开启哪一个：")
-  if c.useU.__fs then c.useU.__fs:SetText("开启 Uplus 的") end
-  if c.useE.__fs then c.useE.__fs:SetText("保留 EvalHelp 的") end
+  c.title:SetText(U.L("检测到 EvalHelp 已开启「") .. spec.eh .. "」")
+  c.body:SetText(spec.why .. U.L("\n请选择要开启哪一个："))
+  if c.useU.__fs then c.useU.__fs:SetText(U.L("开启 Uplus 的")) end
+  if c.useE.__fs then c.useE.__fs:SetText(U.L("保留 EvalHelp 的")) end
   c.onPick = function(who)
     if who == "uplus" then
       U.EHDisableFeature(id)
-      if U.Say then U.Say("已关闭 EvalHelp 的「" .. spec.eh .. "」，开启 Uplus 的「" .. spec.uplus .. "」。") end
+      if U.Say then U.Say(U.L("已关闭 EvalHelp 的「") .. spec.eh .. U.L("」，开启 Uplus 的「") .. spec.uplus .. "」。") end
       if type(onUseUplus) == "function" then pcall(onUseUplus) end
     else
-      if U.Say then U.Say("保留 EvalHelp 的「" .. spec.eh .. "」，Uplus 的「" .. spec.uplus .. "」保持关闭。") end
+      if U.Say then U.Say(U.L("保留 EvalHelp 的「") .. spec.eh .. U.L("」，Uplus 的「") .. spec.uplus .. U.L("」保持关闭。")) end
       if type(onUseEvalHelp) == "function" then pcall(onUseEvalHelp) end
     end
   end

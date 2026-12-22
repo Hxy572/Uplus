@@ -169,7 +169,7 @@ local function SetLock(locked, silent)
   if U.Save then pcall(U.Save) end
   if U.RefreshBar then pcall(U.RefreshBar) end
   if not silent and U.Say then
-    U.Say(locked and "动作条已锁定" or "动作条已解锁")
+    U.Say(locked and U.L("动作条已锁定") or U.L("动作条已解锁"))
   end
   local function refresh()
     if U.RebuildBag then pcall(U.RebuildBag) end
@@ -191,17 +191,17 @@ local fixed = {
     onclick = function() if U.OpenConfig then U.OpenConfig() end end,
   },
   {
-    name = "目标 debuff",
-    badge = "监",
+    name = U.L("目标 debuff"),
+    badge = U.L("监"),
     onclick = function()
       -- 先收起收纳袋，免得挡住参数面板
       if panel then pcall(panel.Hide, panel) end
       if type(UP_DT_CFG_OPEN) == "function" then pcall(UP_DT_CFG_OPEN)
-      else U.Say("debuff 计时未加载") end
+      else U.Say(U.L("debuff 计时未加载")) end
     end,
   },
   {
-    name = "重载",
+    name = U.L("重载"),
     badge = "R",
     onclick = function()
       if panel then pcall(panel.Hide, panel) end
@@ -210,7 +210,7 @@ local fixed = {
   },
   {
     -- 最后一个：动作条锁（锁定后点格子不弹选择器）
-    name = "动作条锁",
+    name = U.L("动作条锁"),
     needsBar = true,
     iconOf = function()
       local locked = U.DB and U.DB.lock

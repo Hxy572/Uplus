@@ -5,6 +5,7 @@
 ## Version: 1.0.1
 ## SavedVariables: UplusDB, UplusKeysDB, UplusCfg, UplusDebuffDB, UplusDebuffCfg, UUPlusDB, UUPlusKeysDB, UUPlusCfg, UUDebuffDB, UUDebuffCfg
 core/util.lua
+core/locale.lua
 core/ui.lua
 core/db.lua
 core/bus.lua

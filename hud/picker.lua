@@ -23,12 +23,12 @@ local state = { mode = "spell", page = 1, slot = 1, list = {}, showAll = false }
 
 -- 不能放进动作条的东西（拖上去也没用）
 local NOT_ON_BAR = {
-  "材料", "施法材料", "商品", "Trade Goods", "Reagent",
-  "配方", "食谱", "图纸", "Recipe",
-  "容器", "背包", "Container", "Bag",
-  "箭袋", "Quiver", "弹药", "Projectile",
-  "任务物品", "任务", "Quest",
-  "货币", "Money",
+  U.L("材料"), U.L("施法材料"), U.L("商品"), "Trade Goods", "Reagent",
+  U.L("配方"), U.L("食谱"), U.L("图纸"), "Recipe",
+  U.L("容器"), U.L("背包"), "Container", "Bag",
+  U.L("箭袋"), "Quiver", U.L("弹药"), "Projectile",
+  U.L("任务物品"), U.L("任务"), "Quest",
+  U.L("货币"), "Money",
 }
 
 local function ClearCursorSafe()
@@ -68,7 +68,7 @@ local function tooltipHasUse(setupFn)
   end
   pcall(GameTooltip.Hide, GameTooltip)
   if txt == "" then return true end
-  if string.find(txt, "使用", 1, true) then return true end
+  if string.find(txt, U.L("使用"), 1, true) then return true end
   if string.find(txt, "Use:", 1, true) then return true end
   return false
 end
@@ -96,11 +96,11 @@ local function itemUsableFromBag(bag, slot)
   end
   pcall(GameTooltip.Hide, GameTooltip)
   if txt == "" then return true end
-  if string.find(txt, "施法材料", 1, true) then return false end
-  if string.find(txt, "材料", 1, true) then return false end
-  if string.find(txt, "任务物品", 1, true) then return false end
-  if string.find(txt, "教你", 1, true) then return false end
-  if string.find(txt, "使用", 1, true) then return true end
+  if string.find(txt, U.L("施法材料"), 1, true) then return false end
+  if string.find(txt, U.L("材料"), 1, true) then return false end
+  if string.find(txt, U.L("任务物品"), 1, true) then return false end
+  if string.find(txt, U.L("教你"), 1, true) then return false end
+  if string.find(txt, U.L("使用"), 1, true) then return true end
   if string.find(txt, "Use:", 1, true) then return true end
   return false
 end
@@ -217,7 +217,7 @@ local function ItemList()
     end
     if type(link) == "string" and type(tex) == "string" and tex ~= ""
        and not seen[link] and itemUsableFromInventory(inv) then
-      local name = "装备"
+      local name = U.L("装备")
       local n2 = string.match(link, "%[(.-)%]")
       if n2 and n2 ~= "" then name = n2 end
       seen[link] = { name = name, count = 1 }
@@ -250,7 +250,7 @@ local function ItemList()
           bad = classIsBad(itemClassOf(link)) or (not itemUsableFromBag(bag, s))
         end
         if not bad then
-          local name = "物品"
+          local name = U.L("物品")
           if type(link) == "string" then
             local n2 = string.match(link, "%[(.-)%]")
             if n2 and n2 ~= "" then name = n2 end
@@ -497,7 +497,7 @@ local function Build()
 
   local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   title:SetPoint("TOPLEFT", frame, "TOPLEFT", 14, -10)
-  title:SetText("选择技能 / 宏 / 物品")
+  title:SetText(U.L("选择技能 / 宏 / 物品"))
   BigFont(title)
 
   PlacePicker()
@@ -530,7 +530,7 @@ local function Build()
   -- 底部两行：
   --   上一页  全部
   --   下一页  清除  关闭
-  local close = mkBtn("关闭", nil, nil, math.floor(70 * K), math.floor(24 * K), function() frame:Hide() end)
+  local close = mkBtn(U.L("关闭"), nil, nil, math.floor(70 * K), math.floor(24 * K), function() frame:Hide() end)
   close:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12 * K, 10 * K)
 
   tabs = {}
@@ -542,9 +542,9 @@ local function Build()
     b.mode = mode
     tabs[#tabs + 1] = b
   end
-  tab("技能", "spell", 14)
-  tab("宏", "macro", 110)
-  tab("物品", "item", 206)
+  tab(U.L("技能"), "spell", 14)
+  tab(U.L("宏"), "macro", 110)
+  tab(U.L("物品"), "item", 206)
 
   grid = {}
   local i
@@ -556,21 +556,21 @@ local function Build()
   BigFont(pageTxt)
 
   -- 分页：上一页 / 全部 / 下一页
-  local prev = mkBtn("上一页", nil, nil, math.floor(76 * K), math.floor(24 * K), function()
+  local prev = mkBtn(U.L("上一页"), nil, nil, math.floor(76 * K), math.floor(24 * K), function()
     state.page = state.page - 1
     Refresh()
   end)
   -- 上一页在上、下一页在下（左侧一列）
   prev:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 12 * K, 38 * K)
 
-  local nextB = mkBtn("下一页", nil, nil, math.floor(76 * K), math.floor(24 * K), function()
+  local nextB = mkBtn(U.L("下一页"), nil, nil, math.floor(76 * K), math.floor(24 * K), function()
     state.page = state.page + 1
     Refresh()
   end)
   nextB:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 12 * K, 10 * K)
 
   -- 清除：底部正中
-  local clearB = mkBtn("清除", nil, nil, math.floor(76 * K), math.floor(24 * K), function()
+  local clearB = mkBtn(U.L("清除"), nil, nil, math.floor(76 * K), math.floor(24 * K), function()
     local slot = state.slot or 1
     if type(PickupAction) == "function" then pcall(PickupAction, slot) end
     ClearCursorSafe()
@@ -580,7 +580,7 @@ local function Build()
   clearB:SetPoint("BOTTOM", frame, "BOTTOM", 0, 10 * K)
 
   -- 全部：在「清除」正上方
-  local allB = mkBtn("全部", nil, nil, math.floor(76 * K), math.floor(24 * K), function()
+  local allB = mkBtn(U.L("全部"), nil, nil, math.floor(76 * K), math.floor(24 * K), function()
     state.showAll = not state.showAll
     SetMode(state.mode)
     if PaintTabs then PaintTabs() end
@@ -609,7 +609,7 @@ local function Build()
       state.showAll and 0.18 or 0.14, 0.95)
     allB:SetBackdropBorderColor(state.showAll and 1 or 0.45, state.showAll and 0.86 or 0.42,
       state.showAll and 0.35 or 0.38, 1)
-    frame.hint:SetText(state.showAll and "当前：全部（含装备/被动）" or "当前：只显示能放的")
+    frame.hint:SetText(state.showAll and U.L("当前：全部（含装备/被动）") or U.L("当前：只显示能放的"))
   end
 
   frame:Hide()
@@ -650,7 +650,7 @@ function U.OpenPicker(slot)
     frame:Show()
   end)
   if not ok then
-    U.Say("选择器打开失败：" .. tostring(err))
+    U.Say(U.L("选择器打开失败：") .. tostring(err))
   end
 end
 

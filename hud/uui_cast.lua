@@ -327,11 +327,11 @@ function U.UUICastTextStatus()
   local i
   for i = 1, table.getn(BARS) do
     local w = Get(BARS[i])
-    local mode = w and (w.__uupCastInside and "条内" or "条下") or "未调"
+    local mode = w and (w.__uupCastInside and U.L("条内") or U.L("条下")) or U.L("未调")
     parts[#parts + 1] = BARS[i] .. "=" .. mode
   end
-  U.Say(string.format("施法条文字：%s（去条下黑底）· %s",
-    (Enabled() and "开" or "关"), table.concat(parts, " ")))
+  U.Say(string.format(U.L("施法条文字：%s（去条下黑底）· %s"),
+    (Enabled() and U.L("开") or U.L("关")), table.concat(parts, " ")))
 end
 
 -- 施法条可能在登录后重建，隔 2 秒核对一次（只碰三条帧）
@@ -526,7 +526,7 @@ function U.CastDiag(sec)
     i = i + 1
   end
   if table.getn(list) == 0 then
-    U.Say("施法条诊断：找不到 UnrealUICastBar* 框（UUI 未加载或已关）")
+    U.Say(U.L("施法条诊断：找不到 UnrealUICastBar* 框（UUI 未加载或已关）"))
     return false
   end
 
@@ -545,7 +545,7 @@ function U.CastDiag(sec)
   local startsStart = trackerPrev and trackerPrev.starts or 0
   local unknownStart = trackerPrev and trackerPrev.unknown or 0
   local trackerLast = trackerPrev
-  U.Say(string.format("施法条诊断开始：%.1f 秒，每 0.05 秒采样", sec))
+  U.Say(string.format(U.L("施法条诊断开始：%.1f 秒，每 0.05 秒采样"), sec))
 
   local function Report()
     local j = 1
@@ -561,13 +561,13 @@ function U.CastDiag(sec)
         k = k + 1
       end
       if table.getn(parts) == 0 then
-        U.Say(e.name .. "：属性 0 变化 —— 闪的不是这个框的属性（贴图/动画或别的框在盖）")
+        U.Say(e.name .. U.L("：属性 0 变化 —— 闪的不是这个框的属性（贴图/动画或别的框在盖）"))
       else
         U.Say(e.name .. "：" .. table.concat(parts, " "))
       end
       j = j + 1
     end
-    U.Say(string.format("（采样 %d 次）", samples))
+    U.Say(string.format(U.L("（采样 %d 次）"), samples))
   end
 
   U.TickEvery("castdiag", 0.05, function()
@@ -616,21 +616,21 @@ function U.CastDiag(sec)
       Report()
       if trackerLast then
         U.Say(string.format(
-          "宠物 tracker：casting×%d · starts +%d · unknown +%d · spell=%s · source=%s · lastEvent=%s",
+          U.L("宠物 tracker：casting×%d · starts +%d · unknown +%d · spell=%s · source=%s · lastEvent=%s"),
           trackerChanges, trackerLast.starts - startsStart,
           trackerLast.unknown - unknownStart, trackerLast.spell,
           trackerLast.source, trackerLast.lastEvent))
       else
-        U.Say("宠物 tracker：读不到 UUI 的 CastbarReport（UUI 未加载？）")
+        U.Say(U.L("宠物 tracker：读不到 UUI 的 CastbarReport（UUI 未加载？）"))
       end
-      U.Say(string.format("编辑模式：%s（采样中变化 %d 次）", unlockedNow, unlockedChanges))
+      U.Say(string.format(U.L("编辑模式：%s（采样中变化 %d 次）"), unlockedNow, unlockedChanges))
       local keys, k = {}, 1
       for key in pairs(calls) do
         keys[table.getn(keys) + 1] = key
       end
       table.sort(keys, function(x, y) return (calls[x] or 0) > (calls[y] or 0) end)
       if table.getn(keys) == 0 then
-        U.Say("Show/Hide 调用：采样期间没有调用（不是显隐在闪）")
+        U.Say(U.L("Show/Hide 调用：采样期间没有调用（不是显隐在闪）"))
       else
         local shown = 0
         while shown < table.getn(keys) and shown < 5 do

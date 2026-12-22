@@ -144,7 +144,7 @@ local function UnitTargetKind(u)
     if ok and type(ct) == "string" then
       local low = string.lower(ct)
       if string.find(low, "totem", 1, true) or string.find(low, "pet", 1, true)
-        or string.find(ct, "图腾", 1, true) or string.find(ct, "宠物", 1, true) then
+        or string.find(ct, U.L("图腾"), 1, true) or string.find(ct, U.L("宠物"), 1, true) then
         return "pet"
       end
     end
@@ -781,42 +781,50 @@ local function SnapXY(key, nx, ny)
   return U.SnapExtras(key, nx, ny, w, h)
 end
 
--- 一键贴合：目标放到跳跃正下方，边框间距正好 GAP；下面放不下就放上面
--- 跳跃 / 目标 / 上马三个一起排，间距为 0 时边框正好贴住。
+-- 一键贴合：保持用户拖动后的上下顺序，只把三个按钮排成同一条竖列。
+-- 跳跃的位置作为锚点不动，目标/上马按各自当前上下顺序排到它的上面或下面。
 function U.TuckExtras()
   local jf, tf = frames.jump, frames.target
   if not jf or not tf then return end
-  local jw, jh = FSize(jf)
-  local tw, th = FSize(tf)
-  local mh = tonumber(U.DB and U.DB.dmSize) or 40
-  local mf = U.G and U.G("UplusDismountBtn") or nil
-  if mf then
-    local _, fh = FSize(mf)
-    if fh then mh = fh end
+  local order = { "jump", "target", "mount" }
+  local rank = { jump = 1, target = 2, mount = 3 }
+  local y = {}
+  local i
+  for i = 1, #order do
+    local _, py = ExtraPosOf(order[i])
+    y[order[i]] = py
   end
+  table.sort(order, function(a, b)
+    if y[a] ~= y[b] then return y[a] > y[b] end
+    return rank[a] < rank[b]
+  end)
+  local jumpIdx
+  for i = 1, #order do
+    if order[i] == "jump" then jumpIdx = i break end
+  end
+  if not jumpIdx then return end
   local jx, jy = PosOf("jump")
-  local _, uh = U.ScreenSize()
-  local gap = Gap()
+  local cy = { jump = jy }
   local function visualGap(h1, h2)
-    local v = gap
+    local v = Gap()
     if U.ExtraBorderInset then v = v - U.ExtraBorderInset(h1) - U.ExtraBorderInset(h2) end
     return v
   end
-  local belowTarget = jy - (jh + th) / 2 - visualGap(jh, th)
-  local belowMount = belowTarget - (th + mh) / 2 - visualGap(th, mh)
-  local aboveTarget = jy + (jh + th) / 2 + visualGap(jh, th)
-  local aboveMount = aboveTarget + (th + mh) / 2 + visualGap(th, mh)
-  local fitsBelow = uh <= 0 or belowMount - mh / 2 >= -uh / 2
-  local fitsAbove = uh <= 0 or aboveMount + mh / 2 <= uh / 2
-  local cy, my
-  if fitsBelow or not fitsAbove then
-    cy, my = belowTarget, belowMount
-  else
-    cy, my = aboveTarget, aboveMount
+  for i = jumpIdx - 1, 1, -1 do
+    local upper, lower = order[i], order[i + 1]
+    local _, uh = ExtraSizeOf(upper)
+    local _, lh = ExtraSizeOf(lower)
+    cy[upper] = cy[lower] + (uh + lh) / 2 + visualGap(uh, lh)
+  end
+  for i = jumpIdx + 1, #order do
+    local upper, lower = order[i - 1], order[i]
+    local _, uh = ExtraSizeOf(upper)
+    local _, lh = ExtraSizeOf(lower)
+    cy[lower] = cy[upper] - (uh + lh) / 2 - visualGap(uh, lh)
   end
   U.DB.extra.jumpPos = { cx = jx, cy = jy }
-  U.DB.extra.targetPos = { cx = jx, cy = cy }
-  U.DB.dmPos = { cx = jx, cy = my }
+  U.DB.extra.targetPos = { cx = jx, cy = cy.target }
+  U.DB.dmPos = { cx = jx, cy = cy.mount }
   U.Save()
   U.ApplyExtra()
   if U.DismountApply then pcall(U.DismountApply) end
@@ -829,12 +837,12 @@ function U.SnapDiag()
   local jw, jh, tw, th = 0, 0, 0, 0
   if frames.jump then jw, jh = FSize(frames.jump) end
   if frames.target then tw, th = FSize(frames.target) end
-  U.Say(string.format("吸附=%s 判定范围=%s 间距=%s", tostring(U.DB.extra.snap ~= false),
+  U.Say(string.format(U.L("吸附=%s 判定范围=%s 间距=%s"), tostring(U.DB.extra.snap ~= false),
     tostring(SNAP), tostring(Gap())))
-  U.Say(string.format("跳跃=%.0f,%.0f (%.0fx%.0f) 目标=%.0f,%.0f (%.0fx%.0f)",
+  U.Say(string.format(U.L("跳跃=%.0f,%.0f (%.0fx%.0f) 目标=%.0f,%.0f (%.0fx%.0f)"),
     jx, jy, jw, jh, tx, ty, tw, th))
-  U.Say(string.format("中心差 %.0f,%.0f", math.abs(jx - tx), math.abs(jy - ty)))
-  U.Say(string.format("边框间隙 横 %.1f 竖 %.1f（贴边吸附的目标是 %.0f）",
+  U.Say(string.format(U.L("中心差 %.0f,%.0f"), math.abs(jx - tx), math.abs(jy - ty)))
+  U.Say(string.format(U.L("边框间隙 横 %.1f 竖 %.1f（贴边吸附的目标是 %.0f）"),
     math.abs(jx - tx) - (jw + tw) / 2, math.abs(jy - ty) - (jh + th) / 2, Gap()))
 end
 

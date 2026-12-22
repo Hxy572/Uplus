@@ -38,13 +38,13 @@ end
 local function StandUp()
   if type(SitOrStand) == "function" then
     local ok = pcall(SitOrStand)
-    if ok then return true, "直接" end
+    if ok then return true, U.L("直接") end
   end
   if type(RunScript) == "function" then
     local ok = pcall(RunScript, "SitOrStand()")
     if ok then return true, "RunScript" end
   end
-  return false, "没有 SitOrStand / RunScript"
+  return false, U.L("没有 SitOrStand / RunScript")
 end
 
 -- 别的模块在出手前记一笔，被拒时才知道该不该重放
@@ -82,19 +82,19 @@ local function HandleErr(msg)
   -- 这次错误就是我们刚为它起过身的那一下：不能再按，否则又坐回去
   if note and stoodFor ~= nil and note.id == stoodFor and (now - note.at) <= FRESH then
     counts.bounces = counts.bounces + 1
-    lastLine = "本次出手已起身过 => 不再动手"
+    lastLine = U.L("本次出手已起身过 => 不再动手")
     return
   end
   if lastAt and (now - lastAt) < QUIET then
     counts.quiet = counts.quiet + 1
-    lastLine = "静默窗口 => 不动手"
+    lastLine = U.L("静默窗口 => 不动手")
     return
   end
 
   local ok, how = StandUp()
   if not ok then
-    lastLine = "起身失败：" .. tostring(how)
-    if U.Say then U.Say("自动站立失败：" .. tostring(how)) end
+    lastLine = U.L("起身失败：") .. tostring(how)
+    if U.Say then U.Say(U.L("自动站立失败：") .. tostring(how)) end
     return
   end
   counts.stands = counts.stands + 1
@@ -105,9 +105,9 @@ local function HandleErr(msg)
       pend = { slot = note.slot }
       acc, lastT = 0, now
     end
-    lastLine = string.format("起身（%s）+ 排重放 %s 号出手", tostring(how), tostring(note.slot))
+    lastLine = string.format(U.L("起身（%s）+ 排重放 %s 号出手"), tostring(how), tostring(note.slot))
   else
-    lastLine = string.format("起身（%s）", tostring(how))
+    lastLine = string.format(U.L("起身（%s）"), tostring(how))
   end
 end
 
@@ -138,17 +138,17 @@ U.Tick(function()
   if p and p.slot and type(UseAction) == "function" then
     pcall(UseAction, p.slot)
     counts.replays = counts.replays + 1
-    lastLine = string.format("重放 UseAction(%d)", p.slot)
+    lastLine = string.format(U.L("重放 UseAction(%d)"), p.slot)
   end
 end)
 
 function U.AutoStandStatus()
   local want = Want()
-  U.Say(string.format("自动站立=%s 起身=%d 命中=%d 重放=%d 静默=%d 弹回=%d",
-    Enabled() and "开" or "关", counts.stands, counts.hits, counts.replays,
+  U.Say(string.format(U.L("自动站立=%s 起身=%d 命中=%d 重放=%d 静默=%d 弹回=%d"),
+    Enabled() and U.L("开") or U.L("关"), counts.stands, counts.hits, counts.replays,
     counts.quiet, counts.bounces))
-  U.Say(string.format("SitOrStand=%s RunScript=%s 必须站立文案=%s",
+  U.Say(string.format(U.L("SitOrStand=%s RunScript=%s 必须站立文案=%s"),
     tostring(type(SitOrStand) == "function"), tostring(type(RunScript) == "function"),
-    want and ("有（" .. want .. "）") or "读不到"))
-  if lastLine then U.Say("最近：" .. lastLine) end
+    want and (U.L("有（") .. want .. "）") or U.L("读不到")))
+  if lastLine then U.Say(U.L("最近：") .. lastLine) end
 end

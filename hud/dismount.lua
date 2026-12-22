@@ -8,22 +8,22 @@ local U = Uplus
 
 -- 下面四张词表逐字节照搬 EvalHelp 1.87.52（DH_PATTERNS / DH_SPEED_WORDS / DH_SPEED_EXCLUDE / DH_BLOCK_WORDS）
 local MOUNT_TEXT = {
-  "\229\157\144\233\170\145", "\233\170\145\228\185\152",
+  U.L("坐骑"), U.L("骑乘"),
   "mount", "riding",
 }
 
 local SPEED_WORDS = {
-  "\233\128\159\229\186\166\230\143\144\233\171\152", "\233\128\159\229\186\166\229\162\158\229\138\160", "\231\167\187\229\138\168\233\128\159\229\186\166\230\143\144\233\171\152", "\229\165\148\232\183\145\233\128\159\229\186\166\230\143\144\233\171\152",
+  U.L("速度提高"), U.L("速度增加"), U.L("移动速度提高"), U.L("奔跑速度提高"),
   "increases speed", "increase speed", "speed by", "speed increased", "mounted speed",
 }
 local SPEED_EXCLUDE = {
-  "\231\150\190\232\183\145", "\231\140\142\232\177\185\229\174\136\230\138\164", "\230\184\140\233\154\144\230\156\175", "\232\181\155\230\137\142\228\185\139\233\128\159", "\232\181\155\232\190\190\230\139\137\228\185\139\233\173\130", "\229\134\178\229\136\186", "\231\150\190\233\169\176", "\232\191\133\230\141\183", "\231\150\190\233\163\142", "\231\150\190\232\181\176", "\231\150\190\232\161\140", "\229\138\160\233\128\159",
+  U.L("疾跑"), U.L("猎豹守护"), U.L("渌隐术"), U.L("赛扎之速"), U.L("赛达拉之魂"), U.L("冲刺"), U.L("疾驰"), U.L("迅捷"), U.L("疾风"), U.L("疾走"), U.L("疾行"), U.L("加速"),
   "sprint", "aspect of the cheetah", "fade", "zanza", "dash", "quick", "haste",
 }
 
 local BLOCK_WORDS = {
-  "\228\189\160\230\173\163\229\156\168", "\230\151\160\230\179\149\229\156\168", "\233\170\145\228\185\152", "\233\170\145\229\156\168", "\228\184\139\233\169\172",
-  "\228\184\138\228\186\134\229\157\144\233\170\145", "\232\175\183\229\133\136\228\184\139\230\157\165", "\229\133\136\228\184\139\230\157\165", "\233\170\145\228\184\138", "\229\157\144\233\170\145",
+  U.L("你正在"), U.L("无法在"), U.L("骑乘"), U.L("骑在"), U.L("下马"),
+  U.L("上了坐骑"), U.L("请先下来"), U.L("先下来"), U.L("骑上"), U.L("坐骑"),
 }
 
 -- EH 没有这条：提示读不出来时，退回用图标名认坐骑
@@ -253,23 +253,23 @@ function U.DismountDo(quiet)
   local bi, why = U.DismountFind()
   if not bi then
     if not quiet then
-      if why == "NO_API" then Say("下马：这台客户端没有 GetPlayerBuff，认不出坐骑")
-      elseif why == "UNREADABLE" then Say("下马：增益提示读不出来，认不出坐骑（/up dmdiag 看详情）")
-      else Info("下马：现在没在坐骑上") end
+      if why == "NO_API" then Say(U.L("下马：这台客户端没有 GetPlayerBuff，认不出坐骑"))
+      elseif why == "UNREADABLE" then Say(U.L("下马：增益提示读不出来，认不出坐骑（/up dmdiag 看详情）"))
+      else Info(U.L("下马：现在没在坐骑上")) end
     end
     return false
   end
   local cancel = CancelPlayerBuff
   if type(cancel) ~= "function" then
-    if not quiet then Say("下马：没有 CancelPlayerBuff 接口") end
+    if not quiet then Say(U.L("下马：没有 CancelPlayerBuff 接口")) end
     return false
   end
   local ok = pcall(cancel, bi)
   if ok then
-    if not quiet then Info("下马：已取消坐骑") end
+    if not quiet then Info(U.L("下马：已取消坐骑")) end
     if U.DismountApply then pcall(U.DismountApply) end
   elseif not quiet then
-    Say("下马：取消坐骑失败")
+    Say(U.L("下马：取消坐骑失败"))
   end
   return ok
 end
@@ -333,7 +333,7 @@ local function ItemIcon(link)
 end
 
 -- 背包里像坐骑的东西：先看 GetItemInfo 里有没有 Mount/坐骑，再退回名字关键词
-local MOUNT_NAME_WORDS = { "缰绳", "坐骑", "号角", "马", "战狼", "恐狼", "夜刃豹", "科多兽", "迅猛龙", "陆行鸟", "机械鸟", "骸骨马", "驯鹿", "鹿" }
+local MOUNT_NAME_WORDS = { U.L("缰绳"), U.L("坐骑"), U.L("号角"), U.L("马"), U.L("战狼"), U.L("恐狼"), U.L("夜刃豹"), U.L("科多兽"), U.L("迅猛龙"), U.L("陆行鸟"), U.L("机械鸟"), U.L("骸骨马"), U.L("驯鹿"), U.L("鹿") }
 
 local function LooksLikeMount(item)
   local gii = rawget(_G, "GetItemInfo")
@@ -345,7 +345,7 @@ local function LooksLikeMount(item)
         local v = res[i]
         if type(v) == "string" then
           local low = string.lower(v)
-          if string.find(low, "mount", 1, true) or string.find(v, "\229\157\144\233\170\145", 1, true) then
+          if string.find(low, "mount", 1, true) or string.find(v, U.L("坐骑"), 1, true) then
             return true
           end
         end
@@ -357,7 +357,7 @@ end
 
 -- 技能书里的坐骑法术：先认名字关键词；名字认不出的再读法术提示里的「坐骑/骑乘」。
 -- 这样冬幕节的「驯鹿」和以后名字完全不沾边的新坐骑都能自动认出来。
-local SPELL_MOUNT_WORDS = { "坐骑", "骑乘", "mount", "riding" }
+local SPELL_MOUNT_WORDS = { U.L("坐骑"), U.L("骑乘"), "mount", "riding" }
 local BOOK_CACHE_TTL = 20
 local bookCache, bookCacheAt
 
@@ -410,7 +410,7 @@ SpellbookMounts = function()
     if not ok or type(name) ~= "string" or name == "" then break end
     if not seen[name] then
       local passive = IsPassiveSpell(slot, book)
-        or rank == passiveRank or rank == "被动" or rank == "Passive"
+        or rank == passiveRank or rank == U.L("被动") or rank == "Passive"
       local looks = Has(name, MOUNT_NAME_WORDS) ~= nil
       if not passive and not looks then
         local text = SpellText(slot, book)
@@ -479,7 +479,7 @@ function U.DismountSet(name)
     end
   end
   if U.Save then pcall(U.Save) end
-  Info("下马助手：坐骑设为「" .. tostring(name) .. "」")
+  Info(U.L("下马助手：坐骑设为「") .. tostring(name) .. "」")
   if U.DismountApply then pcall(U.DismountApply) end
   if U.RebuildBarPage then pcall(U.RebuildBarPage) end
 end
@@ -488,7 +488,7 @@ end
 function U.DismountCycleMount()
   local list = U.DismountCandidates()
   if #list == 0 then
-    Say("背包和技能书里没找到像坐骑的物品；/up dmset 名字 可以直接指定")
+    Say(U.L("背包和技能书里没找到像坐骑的物品；/up dmset 名字 可以直接指定"))
     return nil
   end
   local cur = U.DB.dmMount
@@ -505,13 +505,13 @@ end
 function U.DismountList()
   local list = U.DismountCandidates()
   if #list == 0 then
-    U.Say("背包里没找到像坐骑的物品；/up dmset 名字 可以直接指定")
+    U.Say(U.L("背包里没找到像坐骑的物品；/up dmset 名字 可以直接指定"))
     return
   end
-  U.Say("背包和技能书里的坐骑（当前：" .. tostring(U.DB.dmMount or "未设置") .. "）")
+  U.Say(U.L("背包和技能书里的坐骑（当前：") .. tostring(U.DB.dmMount or U.L("未设置")) .. "）")
   local i
   for i = 1, #list do
-    if i > 12 then U.Say("……还有 " .. (#list - 12) .. " 个") break end
+    if i > 12 then U.Say(U.L("……还有 ") .. (#list - 12) .. U.L(" 个")) break end
     U.Say(i .. ". " .. list[i].name)
   end
 end
@@ -521,19 +521,19 @@ function U.DismountSmart(quiet)
   if U.DismountFind() then return U.DismountDo(quiet) end
   local nm = U.DB.dmMount
   if type(nm) ~= "string" or nm == "" then
-    if not quiet then Say("下马助手：还没选坐骑（面板「选坐骑」或 /up dmset 名字）") end
+    if not quiet then Say(U.L("下马助手：还没选坐骑（面板「选坐骑」或 /up dmset 名字）")) end
     return false
   end
   if InBags(nm) then
     if type(UseItemByName) ~= "function" then
-      if not quiet then Say("上马：这台客户端没有 UseItemByName") end
+      if not quiet then Say(U.L("上马：这台客户端没有 UseItemByName")) end
       return false
     end
     local ok = pcall(UseItemByName, nm)
     if ok then
-      if not quiet then Info("上马：" .. nm) end
+      if not quiet then Info(U.L("上马：") .. nm) end
     elseif not quiet then
-      Say("上马：使用「" .. nm .. "」失败")
+      Say(U.L("上马：使用「") .. nm .. U.L("」失败"))
     end
     return ok
   end
@@ -551,13 +551,13 @@ function U.DismountSmart(quiet)
       ok = okC and true or false
     end
     if ok then
-      if not quiet then Info("上马：" .. nm) end
+      if not quiet then Info(U.L("上马：") .. nm) end
     elseif not quiet then
-      Say("上马：施放「" .. nm .. "」失败")
+      Say(U.L("上马：施放「") .. nm .. U.L("」失败"))
     end
     return ok
   end
-  if not quiet then Say("上马：背包和技能书里找不到「" .. nm .. "」") end
+  if not quiet then Say(U.L("上马：背包和技能书里找不到「") .. nm .. "」") end
   return false
 end
 
@@ -691,12 +691,12 @@ local function Build()
   btn.actionbar = barRing
   label = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   label:SetPoint("CENTER", btn, "CENTER", 0, 0)
-  label:SetText("\233\170\145")
+  label:SetText(U.L("骑"))
   pcall(label.SetTextColor, label, 0.87, 0.73, 0.42)
   -- 战斗中的红色「战」：盖在图标/文字上面
   local war = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   war:SetPoint("CENTER", btn, "CENTER", 0, 0)
-  war:SetText("\230\136\152")
+  war:SetText(U.L("战"))
   pcall(war.SetTextColor, war, 0.95, 0.18, 0.15)
   war:Hide()
   btn.tex, btn.label, btn.war = tex, label, war
@@ -885,7 +885,7 @@ end
 
 -- ===== 诊断 =====
 function U.DismountDiag()
-  U.Say(string.format("下马诊断：GetPlayerBuff=%s CancelPlayerBuff=%s GetPlayerBuffTexture=%s SetPlayerBuff提示=%s",
+  U.Say(string.format(U.L("下马诊断：GetPlayerBuff=%s CancelPlayerBuff=%s GetPlayerBuffTexture=%s SetPlayerBuff提示=%s"),
     tostring(type(GetPlayerBuff)), tostring(type(CancelPlayerBuff)),
     tostring(type(GetPlayerBuffTexture)), tostring(TipGet() ~= nil)))
   local n = 0
@@ -896,18 +896,18 @@ function U.DismountDiag()
     n = n + 1
     local txt, trusted = BuffText(bi)
     if n <= 10 then
-      U.Say(string.format("槽%d idx=%s 提示=%s｜%s", i, tostring(bi),
-        trusted and (txt or "?") or "读不出", Has(txt, MOUNT_TEXT) and "←坐骑" or ""))
+      U.Say(string.format(U.L("槽%d idx=%s 提示=%s｜%s"), i, tostring(bi),
+        trusted and (txt or "?") or U.L("读不出"), Has(txt, MOUNT_TEXT) and U.L("←坐骑") or ""))
     end
   end
   local bi, why = U.DismountFind()
   if n == 0 then
-    U.Say("扫到 0 个可取消增益：骑上坐骑再打一次这条命令")
+    U.Say(U.L("扫到 0 个可取消增益：骑上坐骑再打一次这条命令"))
   else
-    U.Say(string.format("共 %d 个；判定=%s%s", n, tostring(why),
+    U.Say(string.format(U.L("共 %d 个；判定=%s%s"), n, tostring(why),
       bi and (" idx=" .. tostring(bi)) or ""))
   end
-  U.Say(string.format("自动下马=%s 显示图标=%s 大小=%s",
+  U.Say(string.format(U.L("自动下马=%s 显示图标=%s 大小=%s"),
     tostring(U.DB.dmAuto ~= false), tostring(U.DB.dmShow ~= false), tostring(U.DB.dmSize or 40)))
 end
 
@@ -917,7 +917,7 @@ function U.DismountAuto(on)
   local function apply(v)
     U.DB.dmAuto = v and true or false
     if U.Save then pcall(U.Save) end
-    Info("自动下马：" .. (U.DB.dmAuto and "开" or "关"))
+    Info(U.L("自动下马：") .. (U.DB.dmAuto and U.L("开") or U.L("关")))
   end
   if type(U.EHConflictGuard) == "function" then
     return U.EHConflictGuard("dismount", on, apply)

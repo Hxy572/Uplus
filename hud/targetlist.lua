@@ -1,6 +1,10 @@
 -- 附近目标列表：长按目标按钮打开，点一行直接切目标。
 Uplus = Uplus or {}
 local U = Uplus
+local function L(s)
+  if type(U.L) == "function" then return U.L(s) end
+  return s
+end
 
 local WIDTH_DOUBLE = 360
 local WIDTH_SINGLE = 220
@@ -23,7 +27,7 @@ local lastLayoutCols, lastLayoutCollapsed = nil, nil
 local scrollOffset, contentH, viewH = 0, 0, 0
 local filterBtns, sortBtn = {}, nil
 local SORT_MODES = { "default", "hp", "rank" }
-local SORT_LABEL = { default = "默认", hp = "血量", rank = "稀有度" }
+local SORT_LABEL = { default = U.L("默认"), hp = U.L("血量"), rank = U.L("稀有度") }
 
 local function Columns()
   local conf = U.DB and U.DB.extra or {}
@@ -152,12 +156,12 @@ local CLASS_COLORS = {
   PRIEST = { 1.00, 1.00, 1.00 }, SHAMAN = { 0.00, 0.44, 0.87 },
   MAGE = { 0.41, 0.80, 0.94 }, WARLOCK = { 0.58, 0.51, 0.79 },
   DRUID = { 1.00, 0.49, 0.04 }, DEATHKNIGHT = { 0.77, 0.12, 0.23 },
-  ["战士"] = { 0.78, 0.61, 0.43 }, ["圣骑士"] = { 0.96, 0.55, 0.73 },
-  ["猎人"] = { 0.67, 0.83, 0.45 }, ["盗贼"] = { 1.00, 0.96, 0.41 },
-  ["潜行者"] = { 1.00, 0.96, 0.41 }, ["牧师"] = { 1.00, 1.00, 1.00 },
-  ["萨满祭司"] = { 0.00, 0.44, 0.87 }, ["法师"] = { 0.41, 0.80, 0.94 },
-  ["术士"] = { 0.58, 0.51, 0.79 }, ["德鲁伊"] = { 1.00, 0.49, 0.04 },
-  ["死亡骑士"] = { 0.77, 0.12, 0.23 },
+  [U.L("战士")] = { 0.78, 0.61, 0.43 }, [U.L("圣骑士")] = { 0.96, 0.55, 0.73 },
+  [U.L("猎人")] = { 0.67, 0.83, 0.45 }, [U.L("盗贼")] = { 1.00, 0.96, 0.41 },
+  [U.L("潜行者")] = { 1.00, 0.96, 0.41 }, [U.L("牧师")] = { 1.00, 1.00, 1.00 },
+  [U.L("萨满祭司")] = { 0.00, 0.44, 0.87 }, [U.L("法师")] = { 0.41, 0.80, 0.94 },
+  [U.L("术士")] = { 0.58, 0.51, 0.79 }, [U.L("德鲁伊")] = { 1.00, 0.49, 0.04 },
+  [U.L("死亡骑士")] = { 0.77, 0.12, 0.23 },
 }
 local MOB_COLOR = { 1.00, 0.30, 0.26 }
 local PET_COLOR = { 0.74, 0.46, 1.00 }
@@ -258,7 +262,7 @@ local function UpdateToolbar(conf)
     end
   end
   if sortBtn and sortBtn.lbl then
-    sortBtn.lbl:SetText("排序:" .. (SORT_LABEL[conf.tlSort] or "默认"))
+    sortBtn.lbl:SetText(L("排序:") .. L(SORT_LABEL[conf.tlSort] or U.L("默认")))
   end
 end
 
@@ -317,12 +321,13 @@ local function Refresh()
   UpdateToolbar(conf)
   local n = #list
   local shown = n < MAX_TILES and n or MAX_TILES
+  local baseTitle = L("附近目标")
   if Columns() == 1 then
     title:SetText(n > MAX_TILES and "40+" or tostring(n))
   elseif n > MAX_TILES then
-    title:SetText("附近目标 " .. MAX_TILES .. "/" .. n)
+    title:SetText(baseTitle .. " " .. MAX_TILES .. "/" .. n)
   else
-    title:SetText("附近目标 " .. n)
+    title:SetText(baseTitle .. " " .. n)
   end
   for i = 1, MAX_TILES do
     local row = rows[i]
@@ -365,7 +370,7 @@ local function Refresh()
     end
   end
   if emptyText then
-    emptyText:SetText("附近没有可显示的目标")
+    emptyText:SetText(L("附近没有可显示的目标"))
     if n == 0 then emptyText:Show() else emptyText:Hide() end
   end
   local gridRows = shown > 0 and math.floor((shown - 1) / Columns()) + 1 or 0
@@ -410,7 +415,7 @@ local function Build()
 
   title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   title:SetPoint("TOPLEFT", frame, "TOPLEFT", 14, -8)
-  title:SetText("附近目标")
+  title:SetText(L("附近目标"))
   BigFont(title, 18)
 
   closeBtn = CreateFrame("Button", "UplusTargetListClose", frame)
@@ -452,7 +457,7 @@ local function Build()
   if lockBtn.EnableMouse then pcall(lockBtn.EnableMouse, lockBtn, true) end
   lockBtn.lbl = lockBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   lockBtn.lbl:SetPoint("CENTER", lockBtn, "CENTER", 0, 0)
-  lockBtn.lbl:SetText("锁")
+  lockBtn.lbl:SetText(L("锁"))
   BigFont(lockBtn.lbl, 14)
   lockBtn:SetScript("OnClick", function()
     U.DB.extra.tlLocked = not (U.DB.extra.tlLocked == true)
@@ -471,7 +476,7 @@ local function Build()
   if foldBtn.EnableMouse then pcall(foldBtn.EnableMouse, foldBtn, true) end
   foldBtn.lbl = foldBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   foldBtn.lbl:SetPoint("CENTER", foldBtn, "CENTER", 0, 0)
-  foldBtn.lbl:SetText("折")
+  foldBtn.lbl:SetText(L("折"))
   BigFont(foldBtn.lbl, 16)
   foldBtn:SetScript("OnClick", function()
     U.DB.extra.tlCollapsed = not (U.DB.extra.tlCollapsed == true)
@@ -490,7 +495,7 @@ local function Build()
   if colBtn.EnableMouse then pcall(colBtn.EnableMouse, colBtn, true) end
   colBtn.lbl = colBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   colBtn.lbl:SetPoint("CENTER", colBtn, "CENTER", 0, 0)
-  colBtn.lbl:SetText("双列")
+  colBtn.lbl:SetText(L("双列"))
   BigFont(colBtn.lbl, 13)
   colBtn:SetScript("OnClick", function()
     U.DB.extra.tlCols = Columns() == 1 and 2 or 1
@@ -510,34 +515,34 @@ local function Build()
     if b.EnableMouse then pcall(b.EnableMouse, b, true) end
     b.lbl = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     b.lbl:SetPoint("CENTER", b, "CENTER", 0, 0)
-    b.lbl:SetText(text)
+    b.lbl:SetText(L(text))
     if b.lbl.SetJustifyH then b.lbl:SetJustifyH("CENTER") end
     BigFont(b.lbl, 16)
     b:SetScript("OnClick", onClick)
     return b
   end
 
-  filterBtns.tlPlayers = toolBtn("FilterPlayers", "玩", 8, 40, function()
+  filterBtns.tlPlayers = toolBtn("FilterPlayers", U.L("玩"), 8, 40, function()
     U.DB.extra.tlPlayers = not (U.DB.extra.tlPlayers ~= false)
     if U.Save then pcall(U.Save) end
     Refresh()
   end)
-  filterBtns.tlMobs = toolBtn("FilterMobs", "怪", 54, 40, function()
+  filterBtns.tlMobs = toolBtn("FilterMobs", U.L("怪"), 54, 40, function()
     U.DB.extra.tlMobs = not (U.DB.extra.tlMobs ~= false)
     if U.Save then pcall(U.Save) end
     Refresh()
   end)
-  filterBtns.tlNeutral = toolBtn("FilterNeutral", "中", 100, 40, function()
+  filterBtns.tlNeutral = toolBtn("FilterNeutral", U.L("中"), 100, 40, function()
     U.DB.extra.tlNeutral = not (U.DB.extra.tlNeutral ~= false)
     if U.Save then pcall(U.Save) end
     Refresh()
   end)
-  filterBtns.tlPets = toolBtn("FilterPets", "宠", 146, 40, function()
+  filterBtns.tlPets = toolBtn("FilterPets", U.L("宠"), 146, 40, function()
     U.DB.extra.tlPets = not (U.DB.extra.tlPets ~= false)
     if U.Save then pcall(U.Save) end
     Refresh()
   end)
-  sortBtn = toolBtn("Sort", "排序:默认", 194, 158, function()
+  sortBtn = toolBtn("Sort", U.L("排序:默认"), 194, 158, function()
     local mode = U.DB.extra.tlSort
     local idx = 1
     local i
@@ -588,7 +593,7 @@ local function Build()
   emptyText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   emptyText:SetPoint("CENTER", frame, "CENTER", 0, -25)
   emptyText:SetTextColor(0.8, 0.78, 0.7)
-  emptyText:SetText("附近没有可显示的目标")
+  emptyText:SetText(L("附近没有可显示的目标"))
   BigFont(emptyText, 16)
   emptyText:Hide()
   frame.emptyText = emptyText
@@ -671,7 +676,7 @@ ApplyLocked = function()
     pcall(dragHandle.EnableMouse, dragHandle, not locked)
   end
   if lockBtn then
-    if lockBtn.lbl then lockBtn.lbl:SetText(locked and "解" or "锁") end
+    if lockBtn.lbl then lockBtn.lbl:SetText(L(locked and U.L("解") or U.L("锁"))) end
     pcall(lockBtn.SetBackdropBorderColor, lockBtn,
       locked and 0.30 or 0.40, locked and 0.92 or 0.37,
       locked and 0.48 or 0.33, 1)
@@ -691,10 +696,10 @@ ApplyLayout = function()
   if dragHandle then dragHandle:SetWidth(width - 178) end
   if title then BigFont(title, single and 14 or 18) end
   if foldBtn and foldBtn.lbl then
-    foldBtn.lbl:SetText(collapsed and "展" or "折")
+    foldBtn.lbl:SetText(L(collapsed and U.L("展") or U.L("折")))
   end
   if colBtn and colBtn.lbl then
-    colBtn.lbl:SetText(single and "单列" or "双列")
+    colBtn.lbl:SetText(L(single and U.L("单列") or U.L("双列")))
   end
   local function place(b, x, y, w)
     if not b then return end

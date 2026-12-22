@@ -9,6 +9,14 @@ local U = Uplus
 
 local LINE_SECONDS = 5
 
+local function BigFont(fs, size)
+  if not fs then return end
+  local ok, path, _, flags = pcall(fs.GetFont, fs)
+  if ok and type(path) == "string" and path ~= "" then
+    pcall(fs.SetFont, fs, path, size, flags or "")
+  end
+end
+
 local function Frame()
   return rawget(_G, "UIErrorsFrame")
 end
@@ -31,6 +39,26 @@ function U.ErrorMode()
   return m
 end
 
+-- 放在聊天消息区下方：和黄色聊天气泡同一水平线，从气泡右侧开始。
+local function PlaceLine(f, parent)
+  if not f or not parent then return end
+  local menu = rawget(_G, "ChatFrameMenuButton")
+  f:ClearAllPoints()
+  if menu then
+    local pw = tonumber(parent.GetWidth and parent:GetWidth()) or 0
+    if pw <= 0 then pw = 300 end
+    local mh = tonumber(menu.GetHeight and menu:GetHeight()) or 0
+    if mh <= 0 then mh = 42 end
+    local fh = tonumber(f.GetHeight and f:GetHeight()) or 30
+    pcall(f.SetPoint, f, "TOPLEFT", parent, "BOTTOMLEFT", 0, -(mh - fh) / 2)
+    pcall(f.SetWidth, f, pw)
+    if f.lbl then pcall(f.lbl.SetWidth, f.lbl, math.max(60, pw - 8)) end
+  else
+    pcall(f.SetPoint, f, "TOPLEFT", parent, "BOTTOMLEFT", 4, -2)
+    pcall(f.SetPoint, f, "TOPRIGHT", parent, "BOTTOMRIGHT", -4, -2)
+  end
+end
+
 -- 聊天框里的单行最新错误（不是聊天记录，不会越刷越多）
 local function ChatLine()
   if U.errLine then return U.errLine end
@@ -44,20 +72,30 @@ local function ChatLine()
     local okL, lv = pcall(parent.GetFrameLevel, parent)
     if okL and tonumber(lv) then pcall(f.SetFrameLevel, f, tonumber(lv) + 20) end
   end
-  pcall(f.SetPoint, f, "TOPLEFT", parent, "TOPLEFT", 4, -4)
-  pcall(f.SetPoint, f, "TOPRIGHT", parent, "TOPRIGHT", -4, -4)
-  pcall(f.SetHeight, f, 22)
+  pcall(f.SetHeight, f, 30)
+  PlaceLine(f, parent)
   local bg = f:CreateTexture(nil, "BACKGROUND")
   if bg then
-    pcall(bg.SetAllPoints, bg, f)
-    pcall(bg.SetTexture, bg, 0, 0, 0, 0.72)
+    local menu = rawget(_G, "ChatFrameMenuButton")
+    if menu then
+      local bw = tonumber(menu.GetWidth and menu:GetWidth()) or 0
+      if bw <= 0 then bw = 42 end
+      pcall(bg.SetPoint, bg, "TOPLEFT", f, "TOPLEFT", bw + 4, 0)
+      pcall(bg.SetPoint, bg, "BOTTOMRIGHT", f, "BOTTOMRIGHT", -4, 0)
+    else
+      pcall(bg.SetAllPoints, bg, f)
+    end
+    pcall(bg.SetTexture, bg, 0.14, 0.14, 0.15, 0.55)
   end
   local lbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if lbl then
-    pcall(lbl.SetPoint, lbl, "LEFT", f, "LEFT", 4, 0)
-    pcall(lbl.SetPoint, lbl, "RIGHT", f, "RIGHT", -4, 0)
-    pcall(lbl.SetJustifyH, lbl, "LEFT")
+    local pw = tonumber(parent.GetWidth and parent:GetWidth()) or 0
+    if pw <= 0 then pw = 300 end
+    pcall(lbl.SetPoint, lbl, "CENTER", f, "CENTER", 0, 0)
+    pcall(lbl.SetWidth, lbl, math.max(60, pw - 8))
+    pcall(lbl.SetJustifyH, lbl, "CENTER")
     pcall(lbl.SetTextColor, lbl, 1, 0.25, 0.25, 1)
+    BigFont(lbl, 22)
   end
   f.lbl = lbl
   pcall(f.Hide, f)
@@ -81,6 +119,8 @@ local function ShowLine(msg)
     return
   end
   if f.lbl then pcall(f.lbl.SetText, f.lbl, msg) end
+  local parent = rawget(_G, "ChatFrame1") or rawget(_G, "DEFAULT_CHAT_FRAME")
+  if parent then PlaceLine(f, parent) end
   if f.Show then pcall(f.Show, f) end
   U.__errLineUntil = Now() + LINE_SECONDS
 end
@@ -135,11 +175,11 @@ end
 
 function U.ErrorModeStatus()
   local mode = U.ErrorMode()
-  local text = "屏幕错误提示："
-  if mode == "hide" then text = text .. "隐藏"
-  elseif mode == "chat" then text = text .. "转到聊天框（只留最新一条）"
-  else text = text .. "屏幕显示（只留最新一条）" end
-  if not Frame() then text = text .. "（找不到 UIErrorsFrame，当前客户端可能不提供）" end
+  local text = U.L("屏幕错误提示：")
+  if mode == "hide" then text = text .. U.L("隐藏")
+  elseif mode == "chat" then text = text .. U.L("转到聊天框（只留最新一条）")
+  else text = text .. U.L("屏幕显示（只留最新一条）") end
+  if not Frame() then text = text .. U.L("（找不到 UIErrorsFrame，当前客户端可能不提供）") end
   U.Say(text)
 end
 

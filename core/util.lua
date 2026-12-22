@@ -2,6 +2,11 @@
 Uplus = Uplus or {}
 local U = Uplus
 
+-- 本地化默认回退：英文客户端由 core/locale.lua 覆盖。
+if type(U.L) ~= "function" then
+  function U.L(s) return s end
+end
+
 -- 这个客户端的线程全局表不一定是 _G（UnrealUI 用 getfenv(0) 读、写优先 setglobal）。
 -- Uplus 的 SavedVariables 统一走这两个助手，避免写到 _G 却没落到真正的存档表。
 local GLOBAL_ENV
@@ -235,6 +240,7 @@ end
 
 function U.Say(t)
   if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
+    if type(U.L) == "function" then t = U.L(t) end
     DEFAULT_CHAT_FRAME:AddMessage("|cff7CECFFUplus|r " .. tostring(t))
   end
 end
@@ -358,7 +364,7 @@ function U.SetMove(on)
   if U.MarksMoveChanged then pcall(U.MarksMoveChanged) end
   if U.ResMoveChanged then pcall(U.ResMoveChanged) end
   -- 移动模式开着会接管控件脚本，必须让人看得见状态，所以这条保留
-  U.Say(U.move and "移动模式：直接拖动组件本体（再点一次退出）" or "已退出移动模式")
+  U.Say(U.move and U.L("移动模式：直接拖动组件本体（再点一次退出）") or U.L("已退出移动模式"))
 end
 
 -- /uup diag：一条命令输出关键状态，排查时用
@@ -368,10 +374,10 @@ function U.Diag()
   for k in pairs(U.DB.finCache or {}) do n = n + 1 end
   local ni = 0
   for k in pairs(U.DB.itemNames or {}) do ni = ni + 1 end
-  U.Say(string.format("缓存 终结技=%d 物品名=%d", n, ni))
+  U.Say(string.format(U.L("缓存 终结技=%d 物品名=%d"), n, ni))
   if U.LootInfo then
     local installed, gotBase, dx, dy, hasHandle = U.LootInfo()
-    U.Say(string.format("拾取窗 挂载=%s 基准=%s 偏移=%.0f,%.0f 把手=%s",
+    U.Say(string.format(U.L("拾取窗 挂载=%s 基准=%s 偏移=%.0f,%.0f 把手=%s"),
       tostring(installed), tostring(gotBase), dx or 0, dy or 0, tostring(hasHandle)))
   end
   local names = { "Jump", "JumpOrAscendStart" }
@@ -380,19 +386,19 @@ function U.Diag()
   for i = 1, #names do
     if type(U.G(names[i])) == "function" then have[#have + 1] = names[i] end
   end
-  U.Say("跳跃接口：" .. (#have > 0 and table.concat(have, ",") or "无（退回原生按钮）")
-    .. " 目标模式=循环")
+  U.Say(U.L("跳跃接口：") .. (#have > 0 and table.concat(have, ",") or U.L("无（退回原生按钮）"))
+    .. U.L(" 目标模式=循环"))
 end
 
 function U.CfgDiag()
   local raw = U.GetGlobal("UplusCfg")
   local db = (type(U.store) == "table" and U.store) or U.GetGlobal("UplusDB")
-  U.Say("配置字符串：" .. ((type(raw) == "string" and ("长度 " .. #raw)) or "无"))
+  U.Say(U.L("配置字符串：") .. ((type(raw) == "string" and (U.L("长度 ") .. #raw)) or U.L("无")))
   U.Say("UplusDB：" .. tostring(type(db)) .. "  panelScale=" .. tostring(U.DB.panelScale))
-  U.Say("跳跃大小=" .. tostring(U.ExtraSize and U.ExtraSize("jump")) .. " 目标大小=" .. tostring(U.ExtraSize and U.ExtraSize("target")))
-  U.Say("跳跃开关=" .. tostring(U.DB.extra and U.DB.extra.jump) .. " 目标开关=" .. tostring(U.DB.extra and U.DB.extra.target))
-  U.Say("本次是第 " .. tostring(U.DB.sessions or "?") .. " 次载入（重载两次看这个数有没有涨）")
-  U.Say("存档行数=" .. tostring(U.DB.cfgLines or 0) .. "  面板缩放=" .. tostring(U.DB.panelScale))
+  U.Say(U.L("跳跃大小=") .. tostring(U.ExtraSize and U.ExtraSize("jump")) .. U.L(" 目标大小=") .. tostring(U.ExtraSize and U.ExtraSize("target")))
+  U.Say(U.L("跳跃开关=") .. tostring(U.DB.extra and U.DB.extra.jump) .. U.L(" 目标开关=") .. tostring(U.DB.extra and U.DB.extra.target))
+  U.Say(U.L("本次是第 ") .. tostring(U.DB.sessions or "?") .. U.L(" 次载入（重载两次看这个数有没有涨）"))
+  U.Say(U.L("存档行数=") .. tostring(U.DB.cfgLines or 0) .. U.L("  面板缩放=") .. tostring(U.DB.panelScale))
 end
 
 -- ===== 统一的定位工具（跳跃 / 目标 / 聊天栏 / 标记栏 / 资源条共用）=====

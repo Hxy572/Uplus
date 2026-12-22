@@ -16,20 +16,20 @@ local Now = U.Now
 -- 两段式上毒的逻辑整段照抄 EvalHelp 的消耗品助手（EVAL_CH_ENQ_*），
 -- 只把它的依赖做成小桩：CH 表、chSay/chLog/chNow/chCdBeat、L()。里面的函数体一行没改。
 local WB_BAGS = { 0, 1, 2, 3, 4 }
-local WB_ARMOR_WORDS = { "护甲片", "护甲补强", "护甲补丁", "armor kit", "armor patch" }
+local WB_ARMOR_WORDS = { U.L("护甲片"), U.L("护甲补强"), U.L("护甲补丁"), "armor kit", "armor patch" }
 local CH = { enq = nil, enqN = 0, enqOk = 0, enqMiss = 0, enqLast = nil }
 -- EvalHelp 的中文提示（只取附魔用到的这几条）
 local WB_TEXT = {
-  CH_ENQ_PREP = "已使用 %s → 正在给%s附魔（要读完条才算成功，别移动）",
-  CH_ENQ_OK = "附魔完成：%s 已经附到%s",
-  CH_ENQ_MAYBE = "已对准%s，但没读到临时附魔（读条被移动打断或还没读完），去角色面板看一眼",
-  CH_ENQ_FAIL = "附魔第二步失败：%s",
-  CH_ENQ_RESTORE = "武器被拿到了光标上，已原路放回（没丢件）：请再点一次",
-  CH_ENQ_NOTGT = "用下去之后没等到「瞄准物品」状态：这次没自动附魔",
-  CH_ENQ_NOAPI = "这台客户端没有 SpellIsTargeting / PickupInventoryItem，只能手动附魔",
-  CH_ENQ_NOWEAPON = "没有可自动附魔的武器：这次留给你手动瞄准",
-  CH_ENQ_UNKNOWN = "读不出武器的永久附魔状态：这次留给你手动瞄准",
-  CH_ENQ_ALREADY = "主手和副手都已经有附魔了：不覆盖，这次留给你手动替换",
+  CH_ENQ_PREP = U.L("已使用 %s → 正在给%s附魔（要读完条才算成功，别移动）"),
+  CH_ENQ_OK = U.L("附魔完成：%s 已经附到%s"),
+  CH_ENQ_MAYBE = U.L("已对准%s，但没读到临时附魔（读条被移动打断或还没读完），去角色面板看一眼"),
+  CH_ENQ_FAIL = U.L("附魔第二步失败：%s"),
+  CH_ENQ_RESTORE = U.L("武器被拿到了光标上，已原路放回（没丢件）：请再点一次"),
+  CH_ENQ_NOTGT = U.L("用下去之后没等到「瞄准物品」状态：这次没自动附魔"),
+  CH_ENQ_NOAPI = U.L("这台客户端没有 SpellIsTargeting / PickupInventoryItem，只能手动附魔"),
+  CH_ENQ_NOWEAPON = U.L("没有可自动附魔的武器：这次留给你手动瞄准"),
+  CH_ENQ_UNKNOWN = U.L("读不出武器的永久附魔状态：这次留给你手动瞄准"),
+  CH_ENQ_ALREADY = U.L("主手和副手都已经有附魔了：不覆盖，这次留给你手动替换"),
 }
 local function L(k, ...)
   local t = WB_TEXT[k] or k
@@ -58,16 +58,16 @@ max = 8.0,
 pad = 1.5,
 def = 4.0,
 }
-local CH_ENQ_HAND = { [16] = "\228\184\187\230\137\139", [17] = "\229\137\175\230\137\139" }
+local CH_ENQ_HAND = { [16] = U.L("主手"), [17] = U.L("副手") }
 
 local CH_ENQ_WORDS = {
-"\231\163\168\229\136\128\231\159\179", "\229\185\179\232\161\161\231\159\179", "\229\183\171\229\184\136\228\185\139\230\178\185", "\230\179\149\229\138\155\228\185\139\230\178\185", "\230\154\151\229\189\177\228\185\139\230\178\185", "\231\165\158\229\156\163\228\185\139\230\178\185", "\229\141\147\232\182\138\228\185\139\230\178\185", "\229\134\176\233\156\156\228\185\139\230\178\185",
+U.L("磨刀石"), U.L("平衡石"), U.L("巫师之油"), U.L("法力之油"), U.L("暗影之油"), U.L("神圣之油"), U.L("卓越之油"), U.L("冰霜之油"),
 "Sharpening Stone", "Weightstone", "Wizard Oil", "Mana Oil", "Shadow Oil", "Holy Oil", "Frost Oil",
 }
 
 local function chIsPoisonName(low)
-if string.find(low, "\230\175\146\232\141\175$") then return true end
-if string.find(low, "\230\175\146\232\141\175%s+[ivx]+$") then return true end
+if string.find(low, U.L("毒药$")) then return true end
+if string.find(low, U.L("毒药%s+[ivx]+$")) then return true end
 if string.find(low, "poison$") then return true end
 if string.find(low, "poison%s+[ivx]+$") then return true end
 return false
@@ -101,11 +101,11 @@ end
 
 local function chTargeting()
 local f = rawget(_G, "SpellIsTargeting")
-if type(f) ~= "function" then return nil, "SpellIsTargeting \231\188\186\229\184\173" end
+if type(f) ~= "function" then return nil, U.L("SpellIsTargeting 缺席") end
 local ok, v = pcall(f)
-if not ok then return nil, "SpellIsTargeting \230\138\155\233\148\153" end
+if not ok then return nil, U.L("SpellIsTargeting 抛错") end
 if v == nil then return nil, "nil" end
-return v, "\229\128\188"
+return v, U.L("值")
 end
 
 local function chTempEnch()
@@ -195,7 +195,7 @@ CH.enqN = (CH.enqN or 0) + 1
 chCdBeat(true)
 local hand = CH_ENQ_HAND[slot] or tostring(slot)
 chSay(string.format(L("CH_ENQ_PREP"), tostring(name), hand))
-chLog(string.format("\228\184\164\230\173\165\230\179\149\232\181\183\239\188\154%s -> %s\239\188\136\230\167\189 %d\239\188\137\239\188\140\231\173\137\227\128\140\231\158\132\229\135\134\231\137\169\229\147\129\227\128\141\230\128\129", tostring(name), hand, slot))
+chLog(string.format(U.L("两步法起：%s -> %s（槽 %d），等「瞄准物品」态"), tostring(name), hand, slot))
 return true
 end
 
@@ -203,34 +203,34 @@ local function chEnqFire(e, now)
 local slot = e.slot
 local f = rawget(_G, "PickupInventoryItem")
 if type(f) ~= "function" then
-CH.enq, CH.enqLast = nil, "\230\151\160 PickupInventoryItem"
+CH.enq, CH.enqLast = nil, U.L("无 PickupInventoryItem")
 chSay(L("CH_ENQ_NOAPI"))
-chLog("\228\184\164\230\173\165\230\179\149\229\164\177\232\180\165\239\188\154\230\151\160 PickupInventoryItem")
+chLog(U.L("两步法失败：无 PickupInventoryItem"))
 return
 end
 local ok, err = pcall(f, slot)
 if not ok then
-CH.enq, CH.enqLast = nil, "PickupInventoryItem \230\138\155\233\148\153\239\188\154" .. tostring(err)
+CH.enq, CH.enqLast = nil, U.L("PickupInventoryItem 抛错：") .. tostring(err)
 chSay(string.format(L("CH_ENQ_FAIL"), tostring(err)))
-chLog("\228\184\164\230\173\165\230\179\149\229\164\177\232\180\165 -> " .. tostring(CH.enqLast))
+chLog(U.L("两步法失败 -> ") .. tostring(CH.enqLast))
 return
 end
 
 local after = chHandInfo(slot)
 if not after then
 pcall(f, slot)
-CH.enq, CH.enqLast = nil, "\230\173\166\229\153\168\232\162\171\230\139\191\228\184\138\229\133\137\230\160\135 -> \229\183\178\229\142\159\232\183\175\230\148\190\229\155\158"
+CH.enq, CH.enqLast = nil, U.L("武器被拿上光标 -> 已原路放回")
 chSay(L("CH_ENQ_RESTORE"))
-chLog("\228\184\164\230\173\165\230\179\149\229\164\177\232\180\165 -> \231\130\185\229\156\168\230\173\166\229\153\168\228\184\138\230\151\182\231\158\132\229\135\134\230\128\129\229\183\178\232\191\135\230\156\159\239\188\155\230\173\166\229\153\168\229\183\178\229\142\159\232\183\175\230\148\190\229\155\158\239\188\136\230\178\161\230\156\137\228\184\162\228\187\182\239\188\137")
+chLog(U.L("两步法失败 -> 点在武器上时瞄准态已过期；武器已原路放回（没有丢件）"))
 return
 end
 e.fired = true
 e.firedAt = now
 local vsec = chEnqVerifySec(e.name)
 e.verifyAt = now + vsec
-CH.enqLast = string.format("\229\183\178\231\130\185 %s\239\188\136\230\167\189 %d\239\188\137\239\188\140\231\173\137 %.1f \231\167\146\233\170\140\230\148\182",
+CH.enqLast = string.format(U.L("已点 %s（槽 %d），等 %.1f 秒验收"),
 CH_ENQ_HAND[slot] or tostring(slot), slot, vsec)
-chLog("\228\184\164\230\173\165\230\179\149\231\172\172\228\186\140\230\173\165\229\174\140\230\136\144\239\188\154" .. tostring(CH.enqLast))
+chLog(U.L("两步法第二步完成：") .. tostring(CH.enqLast))
 end
 
 local function chEnqVerify(e)
@@ -240,14 +240,14 @@ local got = (e.slot == 16) and hm or ho
 CH.enq = nil
 if got then
 CH.enqOk = (CH.enqOk or 0) + 1
-CH.enqLast = string.format("%s \229\183\178\233\153\132\228\184\138\239\188\136%s\239\188\137", hand, tostring(e.name))
+CH.enqLast = string.format(U.L("%s 已附上（%s）"), hand, tostring(e.name))
 chSay(string.format(L("CH_ENQ_OK"), tostring(e.name), hand))
-chLog("\228\184\164\230\173\165\230\179\149\233\170\140\230\148\182 -> " .. tostring(CH.enqLast))
+chLog(U.L("两步法验收 -> ") .. tostring(CH.enqLast))
 else
 CH.enqMiss = (CH.enqMiss or 0) + 1
-CH.enqLast = string.format("%s \230\178\161\232\175\187\229\136\176\228\184\180\230\151\182\233\153\132\233\173\148\239\188\136\232\175\187\230\157\161\232\162\171\230\137\147\230\150\173 / \232\191\152\230\178\161\232\175\187\229\174\140 / \231\159\179\229\164\180\230\178\161\231\148\159\230\149\136\239\188\137", hand)
+CH.enqLast = string.format(U.L("%s 没读到临时附魔（读条被打断 / 还没读完 / 石头没生效）"), hand)
 chSay(string.format(L("CH_ENQ_MAYBE"), hand))
-chLog("\228\184\164\230\173\165\230\179\149\233\170\140\230\148\182 -> " .. tostring(CH.enqLast))
+chLog(U.L("两步法验收 -> ") .. tostring(CH.enqLast))
 end
 
 if type(EVAL_CH_REFRESH_TICK_ENSURE) == "function" then pcall(EVAL_CH_REFRESH_TICK_ENSURE) end
@@ -265,15 +265,15 @@ chEnqFire(e, now)
 return
 end
 
-if why and string.find(tostring(why), "\231\188\186\229\184\173", 1, true) then
-CH.enq, CH.enqLast = nil, "SpellIsTargeting \231\188\186\229\184\173"
+if why and string.find(tostring(why), U.L("缺席"), 1, true) then
+CH.enq, CH.enqLast = nil, U.L("SpellIsTargeting 缺席")
 chSay(L("CH_ENQ_NOAPI"))
 return
 end
 if now > (e.untilT or 0) then
-CH.enq, CH.enqLast = nil, "\231\173\137\228\184\141\229\136\176\227\128\140\231\158\132\229\135\134\231\137\169\229\147\129\227\128\141\230\128\129\239\188\136\230\156\170\229\129\154\228\187\187\228\189\149\229\133\137\230\160\135\230\147\141\228\189\156\239\188\137"
+CH.enq, CH.enqLast = nil, U.L("等不到「瞄准物品」态（未做任何光标操作）")
 chSay(L("CH_ENQ_NOTGT"))
-chLog("\228\184\164\230\173\165\230\179\149\230\156\170\230\136\144 -> " .. tostring(CH.enqLast))
+chLog(U.L("两步法未成 -> ") .. tostring(CH.enqLast))
 end
 return
 end
@@ -375,7 +375,7 @@ local function WbCursorBusy()
 end
 local function WbCursorRefuse()
   if not WbCursorBusy() then return false end
-  chSay("光标上还有东西，先放下来再附魔")
+  chSay(U.L("光标上还有东西，先放下来再附魔"))
   return true
 end
 
@@ -390,14 +390,14 @@ function U.WBFromSlot(slot, name)
     if rec.armor then
       if WbCursorRefuse() then return true end
       WbUseAction(slot)
-      wbLast = "已使用 " .. name .. "，点要贴的装备"
+      wbLast = U.L("已使用 ") .. name .. U.L("，点要贴的装备")
       chSay(wbLast)
       return true
     end
   elseif WbArmorWord(name) then
     if WbCursorRefuse() then return true end
     WbUseAction(slot)
-    wbLast = "已使用 " .. name .. "，点要贴的装备"
+    wbLast = U.L("已使用 ") .. name .. U.L("，点要贴的装备")
     chSay(wbLast)
     return true
   end
@@ -409,7 +409,7 @@ function U.WBFromSlot(slot, name)
       pcall(chEnqVerify, CH.enq)
       CH.enq = nil
     else
-      chSay("上一件还在读条，等一下")
+      chSay(U.L("上一件还在读条，等一下"))
       return true
     end
   end
@@ -419,18 +419,18 @@ function U.WBFromSlot(slot, name)
   WbUseAction(slot)
   if act == "enq" and UP_CH_ENQ_ARM then
     UP_CH_ENQ_ARM(name, arg)
-    wbLast = "正在附魔：" .. tostring(name)
+    wbLast = U.L("正在附魔：") .. tostring(name)
   else
-    wbLast = "已进入手动瞄准：" .. tostring(name)
+    wbLast = U.L("已进入手动瞄准：") .. tostring(name)
   end
   return true
 end
 
 function U.WBApply(hand)
   local bag, pos, name = WbFindBuff()
-  if not bag then chSay("背包里没有毒药 / 油 / 磨刀石 / 护甲片") return false end
+  if not bag then chSay(U.L("背包里没有毒药 / 油 / 磨刀石 / 护甲片")) return false end
   if WbArmorWord(name) then
-    if WbUseBag(bag, pos) then chSay("已使用 " .. name .. "，点要贴的装备") return true end
+    if WbUseBag(bag, pos) then chSay(U.L("已使用 ") .. name .. U.L("，点要贴的装备")) return true end
     return false
   end
   local act, arg = UP_CH_ENQ_PRE(name)
@@ -439,7 +439,7 @@ function U.WBApply(hand)
   if slot and UP_CH_ENQ_ARM then
     UP_CH_ENQ_ARM(name, slot)
   else
-    wbLast = "已进入手动瞄准：" .. tostring(name)
+    wbLast = U.L("已进入手动瞄准：") .. tostring(name)
   end
   return true
 end
@@ -454,7 +454,7 @@ U.TickEvery("bar_wb", 0.1, function()
       if wbHeld >= 3 then
         wbHeld = 0
         if type(ClearCursor) == "function" then pcall(ClearCursor) end
-        chSay("武器没附上，已放回")
+        chSay(U.L("武器没附上，已放回"))
       end
     else
       wbHeld = 0
@@ -1025,7 +1025,7 @@ local function BuildBar(n)
         if U.DB.lock then
           local texR = (type(GetActionTexture) == "function") and GetActionTexture(slot) or nil
           if (type(texR) ~= "string" or texR == "") and U.Say then
-            U.Say("动作条已锁定，请解锁替换技能")
+            U.Say(U.L("动作条已锁定，请解锁替换技能"))
           end
           return
         end
@@ -1036,7 +1036,7 @@ local function BuildBar(n)
       if type(tex) ~= "string" or tex == "" then
         -- 空格子：锁定时不弹选择器，只提示一下
         if U.DB.lock then
-          if U.Say then U.Say("动作条已锁定，请解锁替换技能") end
+          if U.Say then U.Say(U.L("动作条已锁定，请解锁替换技能")) end
           return
         end
         if U.OpenPicker then U.OpenPicker(slot) end

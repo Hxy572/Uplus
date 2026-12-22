@@ -16,6 +16,7 @@ local D = {
   panelScale = 1,
   lootConfirm = true,   -- 拾取后绑定装备自动确认（控件页开关）
   locAlert = true,      -- 失控警报：被控制技能命中时显示图标
+  locExpanded = false,  -- 控件页失控警报设置行是否展开
   locSize = 92,         -- 失控警报图标大小
   locAlpha = 1,         -- 失控警报图标透明度
   locX = 0,             -- 失控警报中心横向偏移
@@ -100,13 +101,9 @@ local function PrepProfile(p)
   if type(p.anchors) ~= "table" then p.anchors = {} end
   if type(p.barConf) ~= "table" then p.barConf = {} end
   if p.barsOff == nil then p.barsOff = true end
-  if p.extraOff == nil then p.extraOff = true end
-  -- 原生动作条与原生跳跃/目标保持一致：旧存档第一次升级时，如果动作条
-  -- 已经是客户端自带，就把 Uplus 自绘的跳/目切回原生按钮。之后仍允许
-  -- 玩家在“跳跃/目标”页单独恢复 Uplus 按钮，不再强制覆盖。
+  if p.extraOff == nil then p.extraOff = false end
   if p.nativeExtraLinked == nil then
     p.nativeExtraLinked = true
-    if p.barsOff == true then p.extraOff = true end
   end
   if type(p.extra) ~= "table" then p.extra = { jump = true, target = true } end
   if p.extra.jump == nil then p.extra.jump = true end
@@ -203,7 +200,7 @@ if freshInstall then
   U.DB.autoStand = false
   U.DB.resOn = true
   U.DB.barsOff = true
-  U.DB.extraOff = true
+  U.DB.extraOff = false
 end
 U.freshInstall = freshInstall or nil
 
@@ -313,7 +310,7 @@ function U.CharDiag()
   end
   table.sort(keys)
   local envSame = tostring(U.globalEnv == _G)
-  U.Say(string.format("角色键=%s 真实名=%s 当前=%s 档案=%s 环境同G=%s",
+  U.Say(string.format(U.L("角色键=%s 真实名=%s 当前=%s 档案=%s 环境同G=%s"),
     tostring(U.charKey), tostring(U.charKeyReal),
     tostring(type(store) == "table" and store.current or "?"),
     table.concat(keys, ", "), envSame))

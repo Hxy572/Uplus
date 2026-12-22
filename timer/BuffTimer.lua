@@ -239,8 +239,8 @@ function UP_BUFF_ADD(kind, name)
   if not inList(t, name) then t[table.getn(t) + 1] = name end
   if type(UP_DT_SAVE_CFG) == "function" then pcall(UP_DT_SAVE_CFG) end
   UP_BUFF_REBUILD()
-  local label = (kind == "black") and "黑名单" or ((kind == "priority") and "重点名单" or "白名单")
-  if U and U.Say then U.Say("已加入" .. label .. "：" .. name) end
+  local label = (kind == "black") and U.L("黑名单") or ((kind == "priority") and U.L("重点名单") or U.L("白名单"))
+  if U and U.Say then U.Say(U.L("已加入") .. label .. "：" .. name) end
   return true
 end
 
@@ -298,7 +298,7 @@ function UP_BUFF_INPUT(kind)
     local fs = f:CreateFontString(nil, "OVERLAY")
     if fs.SetFont then pcall(fs.SetFont, fs, fontPath(), 14, "") end
     fs:SetPoint("TOP", f, "TOP", 0, -10)
-    fs:SetText("输入 Buff 名字")
+    fs:SetText(U.L("输入 Buff 名字"))
     f.title = fs
     local eb = CreateFrame("EditBox", "UplusBuffInputBox", f)
     eb:SetWidth(260) eb:SetHeight(26)
@@ -361,14 +361,14 @@ function UP_BUFF_INPUT(kind)
     local okfs = ok:CreateFontString(nil, "OVERLAY")
     if okfs.SetFont then pcall(okfs.SetFont, okfs, fontPath(), 14, "") end
     okfs:SetPoint("CENTER", ok, "CENTER", 0, 0)
-    okfs:SetText("添加")
+    okfs:SetText(U.L("添加"))
     local cancel = CreateFrame("Button", nil, f)
     cancel:SetWidth(90) cancel:SetHeight(26)
     cancel:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -20, 12)
     local cfs = cancel:CreateFontString(nil, "OVERLAY")
     if cfs.SetFont then pcall(cfs.SetFont, cfs, fontPath(), 14, "") end
     cfs:SetPoint("CENTER", cancel, "CENTER", 0, 0)
-    cfs:SetText("取消")
+    cfs:SetText(U.L("取消"))
     ok:SetScript("OnClick", function()
       local v
       if f.box and f.box.GetText then local o, t = pcall(U.Method(f.box, "GetText"), f.box) if o then v = t end end
@@ -381,8 +381,8 @@ function UP_BUFF_INPUT(kind)
     W.input = f
   end
   f.kind = (kind == "black") and "black" or ((kind == "priority") and "priority" or "white")
-  f.title:SetText((f.kind == "black") and "输入要排除的 Buff 名字" or
-                  ((f.kind == "priority") and "输入要重点监控的 Buff 名字" or "输入要监视的 Buff 名字"))
+  f.title:SetText((f.kind == "black") and U.L("输入要排除的 Buff 名字") or
+                  ((f.kind == "priority") and U.L("输入要重点监控的 Buff 名字") or U.L("输入要监视的 Buff 名字")))
   f:Show()
   if f.box and f.box.SetFocus then pcall(f.box.SetFocus, f.box) end
   return f
@@ -394,9 +394,9 @@ local TIME_CACHE = {}
 local function parseDur(text)
   if type(text) ~= "string" or text == "" then return nil end
   local total = 0
-  local h = string.match(text, "(%d+)%s*小时")
-  local m = string.match(text, "(%d+)%s*分")
-  local s2 = string.match(text, "(%d+)%s*秒")
+  local h = string.match(text, U.L("(%d+)%s*小时"))
+  local m = string.match(text, U.L("(%d+)%s*分"))
+  local s2 = string.match(text, U.L("(%d+)%s*秒"))
   if h then total = total + tonumber(h) * 3600 end
   if m then total = total + tonumber(m) * 60 end
   if s2 then total = total + tonumber(s2) end
@@ -489,7 +489,7 @@ end
 
 -- 吃饭喝水的 buff 不放进监控窗
 local FOOD_DRINK_BUFF = {
-  ["进食"] = true, ["饮水"] = true, ["饱食"] = true, ["充分进食"] = true,
+  [U.L("进食")] = true, [U.L("饮水")] = true, [U.L("饱食")] = true, [U.L("充分进食")] = true,
   ["Food"] = true, ["Drink"] = true, ["Well Fed"] = true,
 }
 local function isFoodDrinkBuff(name)
@@ -1159,8 +1159,8 @@ end
 -- /up buffdiag：逐条打印当前扫到的 buff（潜行/非潜行各跑一次对比）
 function UP_BUFF_DIAG()
   local say = function(m) if U and U.Say then U.Say(m) else DEFAULT_CHAT_FRAME:AddMessage(m) end end
-  say("|cffd9a441Buff 诊断|r 启用=" .. tostring(UP_BUFF_ENABLED()) ..
-      "  显示中=" .. (W.frame and W.frame:IsShown() and "是" or "否"))
+  say(U.L("|cffd9a441Buff 诊断|r 启用=") .. tostring(UP_BUFF_ENABLED()) ..
+      U.L("  显示中=") .. (W.frame and W.frame:IsShown() and U.L("是") or U.L("否")))
   local i
   for i = 1, 24 do
     local ok, tex, cnt, bIdx = pcall(UnitBuff, "player", i)
@@ -1194,9 +1194,9 @@ function UP_BUFF_DIAG()
     if type(GetPlayerBuffTimeLeft) == "function" and type(GetTime) == "function" then
       dur = "now=" .. string.format("%.1f", now())
     end
-    say(string.format("#%d 图标=%s 层=%s 序号=%s 剩余(序号)=%s 剩余(下标)=%s %s",
+    say(string.format(U.L("#%d 图标=%s 层=%s 序号=%s 剩余(序号)=%s 剩余(下标)=%s %s"),
       i, tostring(tex), tostring(cnt), tostring(bIdx), rawByIdx, raw, dur))
-    say(string.format("#%d 原始: %s", i, vals))
+    say(string.format(U.L("#%d 原始: %s"), i, vals))
     local realLeft = "nil"
     if type(GetPlayerBuff) == "function" and type(GetPlayerBuffTimeLeft) == "function" then
       local okb, ri = pcall(GetPlayerBuff, i)
@@ -1205,9 +1205,9 @@ function UP_BUFF_DIAG()
         if okt then realLeft = tostring(v) end
       end
     end
-    say(string.format("#%d GetPlayerBuff=%s 剩余(真实序号)=%s", i, gpb, realLeft))
+    say(string.format(U.L("#%d GetPlayerBuff=%s 剩余(真实序号)=%s"), i, gpb, realLeft))
   end
-  say("提示：潜行时再敲一次 /up buffdiag，把两次结果对比发我")
+  say(U.L("提示：潜行时再敲一次 /up buffdiag，把两次结果对比发我"))
   return true
 end
 function UP_BUFF_COMBATONLY()

@@ -9,9 +9,9 @@ local rec      -- 最近一次打开记录
 local reported -- 本次登录是否已经播报过
 
 local function Trace()
-  if type(debug) ~= "table" or type(debug.traceback) ~= "function" then return "(无 traceback)" end
+  if type(debug) ~= "table" or type(debug.traceback) ~= "function" then return U.L("(无 traceback)") end
   local ok, tb = pcall(debug.traceback, "", 2)
-  if not ok or type(tb) ~= "string" then return "(traceback 失败)" end
+  if not ok or type(tb) ~= "string" then return U.L("(traceback 失败)") end
   tb = string.gsub(tb, "\n", " | ")
   if string.len(tb) > 600 then tb = string.sub(tb, 1, 600) .. "…" end
   return tb
@@ -30,7 +30,7 @@ local function Hook()
     rec = { t = t, tab = tostring(tab), stack = Trace() }
     if not reported and t > 0 and t < 30 then
       reported = true
-      U.Say("查询窗被自动打开：来源=" .. rec.stack)
+      U.Say(U.L("查询窗被自动打开：来源=") .. rec.stack)
     end
     return orig(self, tab)
   end
@@ -40,11 +40,11 @@ end
 function U.WhoDiag()
   Hook()
   if not rec then
-    U.Say("查询窗：本次登录还没被打开过")
+    U.Say(U.L("查询窗：本次登录还没被打开过"))
     return
   end
-  U.Say(string.format("查询窗 上次打开 t=%.1f 页签=%s", rec.t, rec.tab))
-  U.Say("来源：" .. rec.stack)
+  U.Say(string.format(U.L("查询窗 上次打开 t=%.1f 页签=%s"), rec.t, rec.tab))
+  U.Say(U.L("来源：") .. rec.stack)
 end
 
 -- uu 的模块是建窗时懒创建的，装钩子要反复试几次

@@ -1,14 +1,25 @@
 -- Uplus 配置面板：360 宽、三页（动作条 / 资源条 / 控件）
 Uplus = Uplus or {}
 local U = Uplus
+local function L(s)
+  if type(U.L) == "function" then return U.L(s) end
+  return s
+end
 
-local PADX, ROW, SEC, TOP = 14, 37, 26, -84
-local GAP_BTN_DROP = 10   -- 「间距」那排按钮相对上一行的额外下沉
+local PADX, ROW, SEC, TOP = 14, 37, 26, -85
 local X1, X2, X3, BW = 14, 128, 242, 104
-local TABS = { "动作条", "资源条", "控件" }
+local BTN_LEVEL = 0
+local function FooterGap(tab)
+  return ROW - 30
+end
+local TABS = { U.L("动作条"), U.L("资源条"), U.L("控件") }
 local TAB_H = { 536, 472, 300, 510, 300 }
 local curTab = 1
 local p, pages, tabBtns = nil, {}, {}
+local PAGE_END = {}
+local buildingPage = false
+local pageBottom = nil
+local positionFooter
 local widgetsByTab = { {}, {}, {}, {} }   -- 每页各自一份刷新回调，重建时整页丢弃
 local syn, scaleLbl
 local panelShown = false
@@ -169,6 +180,26 @@ local function reg(o)
   return o
 end
 
+local function FitButtonLabel(b, text)
+  local lbl = b and b.lbl
+  if not lbl or type(text) ~= "string" then return end
+  if not b.__baseFont and type(lbl.GetFont) == "function" then
+    local ok, path, size, flags = pcall(lbl.GetFont, lbl)
+    if ok and path and tonumber(size) then
+      b.__baseFont = { path, tonumber(size), flags or "" }
+    end
+  end
+  if not b.__baseFont or type(lbl.SetFont) ~= "function" or type(lbl.GetStringWidth) ~= "function" then return end
+  local path, size, flags = b.__baseFont[1], b.__baseFont[2], b.__baseFont[3]
+  pcall(lbl.SetFont, lbl, path, size, flags)
+  local ok, width = pcall(lbl.GetStringWidth, lbl, text)
+  local maxWidth = (tonumber(b.__w) or 100) - 12
+  if ok and tonumber(width) and width > maxWidth and maxWidth > 0 then
+    local nextSize = math.max(8, math.floor(size * maxWidth / width))
+    if nextSize < size then pcall(lbl.SetFont, lbl, path, nextSize, flags) end
+  end
+end
+
 local function mkBtn(text, x, y, w, h, fn, noReg)
   local b = PoolTake("btn")
   if not b then
@@ -194,15 +225,25 @@ local function mkBtn(text, x, y, w, h, fn, noReg)
   b.__poolKind = "btn"
   b.isSel = nil
   b.__disabled = nil
+  if b.SetFrameLevel and p and p.GetFrameLevel then
+    local lv = tonumber(p:GetFrameLevel())
+    if lv then b:SetFrameLevel(lv + BTN_LEVEL) end
+  end
   b:ClearAllPoints()
   b:SetWidth(w)
   b:SetHeight(h)
   b.__w, b.__h = w, h      -- 记住显式尺寸：这个客户端的 GetWidth 不可靠
   b:SetPoint("TOPLEFT", p, "TOPLEFT", x, y)
+  if buildingPage then
+    local bottom = (tonumber(y) or 0) - (tonumber(h) or 30)
+    if not pageBottom or bottom < pageBottom then pageBottom = bottom end
+  end
   b:SetBackdropColor(0.16, 0.15, 0.14, 0.95)
   b:SetBackdropBorderColor(0.62, 0.52, 0.30, 1)
   b.lbl:SetTextColor(0.87, 0.73, 0.42)
+  text = L(text)
   b.lbl:SetText(tint(text, true))
+  FitButtonLabel(b, text)
   b:SetScript("OnClick", function()
     if fn then pcall(fn) end
   end)
@@ -216,20 +257,32 @@ local TOGGLE_OFF = { 0.4, 0.37, 0.33 }
 
 local function setToggle(b, name, on)
   if not b then return end
+  name = L(name)
   b.lbl:SetText(tint(name, true))
+  FitButtonLabel(b, name)
   local c = on and TOGGLE_ON or TOGGLE_OFF
   b:SetBackdropBorderColor(c[1], c[2], c[3], 1)
 end
 
-local function section(text, y)
+local function TextHeight(fs, fallback)
+  if fs and type(fs.GetStringHeight) == "function" then
+    local ok, v = pcall(fs.GetStringHeight, fs)
+    if ok and tonumber(v) and tonumber(v) > 0 then return tonumber(v) end
+  end
+  return fallback or 16
+end
+
+local function section(text, y, gap)
+  text = L(text)
   local fs = PoolTake("sec")
   if not fs then
     fs = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   end
   fs.__poolKind = "sec"
   fs:ClearAllPoints()
-  fs:SetPoint("TOPLEFT", p, "TOPLEFT", PADX, y - 8)
+  fs:SetPoint("TOPLEFT", p, "TOPLEFT", PADX, y)
   fs:SetText("|cffb99a55" .. text .. "|r")
+  SEC = TextHeight(fs, 16) + (type(gap) == "number" and gap or (ROW - 30))
   if fs.Show then pcall(fs.Show, fs) end
   reg(fs)
   return fs
@@ -243,8 +296,10 @@ local function stepper(y, label, get, set, min, max, step, dec, suffix)
   end
   lb.__poolKind = "slbl"
   lb:ClearAllPoints()
-  lb:SetPoint("TOPLEFT", p, "TOPLEFT", PADX, y - 20)
+  label = L(label)
   lb:SetText(label)
+  local lh = TextHeight(lb, 16)
+  lb:SetPoint("TOPLEFT", p, "TOPLEFT", PADX, y - (8 + (30 - lh) / 2))
   if lb.Show then pcall(lb.Show, lb) end
   reg(lb)
   local val = PoolTake("sval")
@@ -253,8 +308,9 @@ local function stepper(y, label, get, set, min, max, step, dec, suffix)
   end
   val.__poolKind = "sval"
   val:ClearAllPoints()
-  val:SetPoint("TOPRIGHT", p, "TOPRIGHT", -124, y - 20)
   val:SetText(fmtNum(tonumber(get()) or 0, dec))
+  local vh = TextHeight(val, 16)
+  val:SetPoint("TOPRIGHT", p, "TOPRIGHT", -124, y - (8 + (30 - vh) / 2))
   if val.Show then pcall(val.Show, val) end
   reg(val)
 
@@ -280,9 +336,9 @@ local function toggleRow(x, y, label, get, set, w, can)
   local initial
   if type(label) == "function" then
     local okL, v = pcall(label, get())
-    initial = (okL and v) and v or ""
+    initial = L((okL and v) and v or "")
   else
-    initial = label
+    initial = L(label)
   end
   local b = mkBtn(initial, x, y, w or BW, 30, function()
     if can and not can() then return end
@@ -297,7 +353,7 @@ local function toggleRow(x, y, label, get, set, w, can)
     if not usable then
       b:SetBackdropColor(0.11, 0.11, 0.11, 0.95)
       if b.lbl.SetTextColor then b.lbl:SetTextColor(1, 1, 1) end
-      b.lbl:SetText(tint(type(label) == "function" and label(false) or label, false))
+      b.lbl:SetText(tint(L(type(label) == "function" and label(false) or label), false))
       b.__disabled = true
     else
       b.__disabled = nil
@@ -306,9 +362,9 @@ local function toggleRow(x, y, label, get, set, w, can)
     end
     -- 最后设边框颜色，免得被上面的灰/金覆盖（绿边就是这里的 backdrop 边框）
     if type(label) == "function" then
-      setToggle(b, label(on), on)
+      setToggle(b, L(label(on)), on)
     else
-      setToggle(b, label, on)
+      setToggle(b, L(label), on)
     end
     if not usable then b:SetBackdropBorderColor(0.3, 0.3, 0.3, 1) end
   end
@@ -331,7 +387,7 @@ local function BuildReloadTip()
   reloadTip = CreateFrame("Frame", "UplusReloadTip", UIParent)
   reloadTip:SetWidth(300)
   reloadTip:SetHeight(160)
-  if reloadTip.SetFrameStrata then reloadTip:SetFrameStrata("DIALOG") end
+  if reloadTip.SetFrameStrata then reloadTip:SetFrameStrata("BACKGROUND") end
   if reloadTip.SetFrameLevel then
     local lv = tonumber(p and p:GetFrameLevel()) or 1
     reloadTip:SetFrameLevel(lv + 40)
@@ -347,7 +403,7 @@ local function BuildReloadTip()
   goldEdge(reloadTip, 2)
   local t = reloadTip:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   t:SetPoint("TOPLEFT", reloadTip, "TOPLEFT", 12, -12)
-  t:SetText("|cffd9a441切换没有立刻生效|r")
+  t:SetText(L("|cffd9a441切换没有立刻生效|r"))
   tipMsg = reloadTip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   tipMsg:SetPoint("TOPLEFT", reloadTip, "TOPLEFT", 12, -40)
   tipMsg:SetWidth(276)
@@ -367,7 +423,7 @@ local function BuildReloadTip()
   ok:SetBackdropBorderColor(0.62, 0.52, 0.30, 1)
   local okLbl = ok:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   okLbl:SetPoint("CENTER", ok, "CENTER")
-  okLbl:SetText("|cffd9a441重载界面|r")
+  okLbl:SetText(L("|cffd9a441重载界面|r"))
   ok.lbl = okLbl
   ok:SetScript("OnClick", function()
     reloadTip:Hide()
@@ -387,7 +443,7 @@ local function BuildReloadTip()
   no:SetBackdropBorderColor(0.62, 0.52, 0.30, 1)
   local noLbl = no:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   noLbl:SetPoint("CENTER", no, "CENTER")
-  noLbl:SetText("|cff7a7a7a以后再说|r")
+  noLbl:SetText(L("|cff7a7a7a以后再说|r"))
   no.lbl = noLbl
   no:SetScript("OnClick", function() reloadTip:Hide() end)
   reloadTip:Hide()
@@ -396,7 +452,7 @@ end
 
 function U.ReloadPrompt(msg)
   local f = BuildReloadTip()
-  if tipMsg then tipMsg:SetText(msg or "") end
+  if tipMsg then tipMsg:SetText(L(msg or "")) end
   f:ClearAllPoints()
   f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
   f:Show()
@@ -441,6 +497,7 @@ local function switchTab(i)
   if U.HideResPopup then pcall(U.HideResPopup) end
   curTab = i
   p:SetHeight(TAB_H[i] or 520)
+  if positionFooter then pcall(positionFooter) end
   placePanel()   -- 高度变了，按新高度补偿，顶边不动
   local n, k
   for n = 1, #TABS do
@@ -465,34 +522,63 @@ end
 local function pageCtrl()
   local y = TOP
 
-  section("移动轮盘", y)
+  section(U.L("移动轮盘"), y)
   y = y - SEC
-  stepper(y, "透明度", function() return U.DB.wheel.alpha or 1 end,
+  stepper(y, U.L("透明度"), function() return U.DB.wheel.alpha or 1 end,
     function(v)
       U.DB.wheel.alpha = v
       if U.WheelAlpha then pcall(U.WheelAlpha) end
     end, 0.2, 1.0, 0.1, 1); y = y - ROW
 
-  section("界面", y)
+  section(U.L("界面"), y)
   y = y - SEC
-  toggleRow(X1, y, "自动站立", function() return U.AutoStandEnabled and U.AutoStandEnabled() end, function(v)
+  toggleRow(X1, y, U.L("自动站立"), function() return U.AutoStandEnabled and U.AutoStandEnabled() end, function(v)
     if U.AutoStandSet then pcall(U.AutoStandSet, v) end
   end, BW)
-  toggleRow(X2, y, "拾取确认", function() return U.DB.lootConfirm ~= false end, function(v)
+  toggleRow(X2, y, U.L("拾取确认"), function() return U.DB.lootConfirm ~= false end, function(v)
     U.DB.lootConfirm = v
   end, BW)
-  toggleRow(X3, y, "失控警报", function() return U.DB.locAlert ~= false end, function(v)
-    U.DB.locAlert = v
-    if U.LocApply then pcall(U.LocApply) end
-  end, BW)
+  local locOpen = U.DB.locExpanded == true
+  local locHdr = mkBtn(U.L("失控警报"), X3, y, BW, 30, function()
+    U.DB.locExpanded = not (U.DB.locExpanded == true)
+    if U.Save then pcall(U.Save) end
+    if U.RebuildCtrlPage then pcall(U.RebuildCtrlPage) end
+  end)
+  if locHdr then
+    if U.DB.locAlert ~= false then
+      pcall(locHdr.SetBackdropBorderColor, locHdr, 0.30, 0.92, 0.48, 1)
+    else
+      pcall(locHdr.SetBackdropBorderColor, locHdr, 0.40, 0.37, 0.33, 1)
+    end
+  end
   y = y - ROW
-  toggleRow(X1, y, "隐藏错误提示",
+  if locOpen then
+    toggleRow(X3, y, U.L("启用警报"), function() return U.DB.locAlert ~= false end, function(v)
+      U.DB.locAlert = v
+      if U.LocApply then pcall(U.LocApply) end
+      if U.RebuildCtrlPage then pcall(U.RebuildCtrlPage) end
+    end, BW)
+    y = y - ROW
+    stepper(y, U.L("警报大小"), function() return tonumber(U.DB.locSize) or 92 end,
+      function(v)
+        U.DB.locSize = math.floor(v + 0.5)
+        if U.LocApply then pcall(U.LocApply) end
+      end, 48, 160, 4); y = y - ROW
+
+    stepper(y, U.L("警报透明度"), function() return tonumber(U.DB.locAlpha) or 1 end,
+      function(v)
+        U.DB.locAlpha = v
+        if U.LocApply then pcall(U.LocApply) end
+      end, 0.2, 1.0, 0.1, 1); y = y - ROW
+    y = y - 8
+  end
+  toggleRow(X1, y, U.L("隐藏错误提示"),
     function() return U.ErrorMode and U.ErrorMode() == "hide" end,
     function(v)
       if U.ErrorModeSet then U.ErrorModeSet(v and "hide" or "show") end
       if U.RebuildCtrlPage then pcall(U.RebuildCtrlPage) end
     end, 160)
-  toggleRow(178, y, "错误提示转聊天",
+  toggleRow(178, y, U.L("错误提示转聊天"),
     function() return U.ErrorMode and U.ErrorMode() == "chat" end,
     function(v)
       if U.ErrorModeSet then U.ErrorModeSet(v and "chat" or "show") end
@@ -500,19 +586,7 @@ local function pageCtrl()
   end, 160)
   y = y - ROW
 
-  stepper(y, "警报大小", function() return tonumber(U.DB.locSize) or 92 end,
-    function(v)
-      U.DB.locSize = math.floor(v + 0.5)
-      if U.LocApply then pcall(U.LocApply) end
-    end, 48, 160, 4); y = y - ROW
-
-  stepper(y, "警报透明度", function() return tonumber(U.DB.locAlpha) or 1 end,
-    function(v)
-      U.DB.locAlpha = v
-      if U.LocApply then pcall(U.LocApply) end
-    end, 0.2, 1.0, 0.1, 1); y = y - ROW
-
-  section("缩放", y)
+  section(U.L("缩放"), y)
   y = y - SEC
 
   -- 一行：开关按钮 + 后面的缩放控件。开关关掉时直接不画缩放控件（避免和别页的
@@ -526,8 +600,10 @@ local function pageCtrl()
     if not getOn() then return end
 
     local val = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    val:SetPoint("TOPRIGHT", p, "TOPRIGHT", -124, yy - 20)
     val:SetText(fmtNum(tonumber(getV()) or 1, 1) .. "x")
+    local vh = TextHeight(val, 16)
+    -- 与左侧“聊天栏/标记栏”开关按钮同一条水平中线
+    val:SetPoint("TOPRIGHT", p, "TOPRIGHT", -124, yy - (15 - vh / 2))
     reg(val)
 
     local function nudge(d)
@@ -537,8 +613,8 @@ local function pageCtrl()
       if U.Save then U.Save() end
       if syn then syn() end
     end
-    mkBtn("-", 242, yy - 8, 48, 30, function() nudge(-1) end)
-    mkBtn("+", 298, yy - 8, 48, 30, function() nudge(1) end)
+    mkBtn("-", 242, yy, 48, 30, function() nudge(-1) end)
+    mkBtn("+", 298, yy, 48, 30, function() nudge(1) end)
 
     local wl = widgetsByTab[curTab]
     wl[#wl + 1] = function()
@@ -546,7 +622,7 @@ local function pageCtrl()
     end
   end
 
-  scaleRow(y, "聊天栏",
+  scaleRow(y, U.L("聊天栏"),
     function() return U.DB.chatBar ~= false end,
     function(v)
       U.DB.chatBar = v
@@ -563,7 +639,7 @@ local function pageCtrl()
     end)
   y = y - ROW
 
-  scaleRow(y, "标记栏",
+  scaleRow(y, U.L("标记栏"),
     function() return U.DB.marks ~= false end,
     function(v)
       U.DB.marks = v
@@ -591,7 +667,7 @@ local function pageExtraBody(y)
     return k
   end
 
-  stepper(y, "大小", function()
+  stepper(y, U.L("大小"), function()
       local actual
     if selKey() == "mount" then actual = tonumber(U.DB.dmSize) or 40
     else actual = (U.ExtraSize and U.ExtraSize(selKey())) or 44 end
@@ -614,14 +690,14 @@ local function pageExtraBody(y)
       if U.ApplyExtra then pcall(U.ApplyExtra) end
     end, (U.EXTRA_SIZE_MIN_OFFSET or -32), (U.EXTRA_SIZE_MAX_OFFSET or 64), 2, 0); y = y - ROW
 
-  stepper(y, "间距", function() return U.DB.extra.snapGap or 8 end,
+  stepper(y, U.L("间距"), function() return U.DB.extra.snapGap or 8 end,
     function(v)
       U.DB.extra.snapGap = math.floor(v + 0.5)
       -- 只改吸附间距，不主动移动任何已经摆好的框体。
       if syn then syn() end
     end, 0, 40, 2); y = y - ROW
 
-  stepper(y, "透明度", function()
+  stepper(y, U.L("透明度"), function()
       if selKey() == "mount" then return tonumber(U.DB.dmAlpha) or 1 end
       return tonumber(U.DB.extra[selKey() .. "Alpha"]) or 1
     end,
@@ -640,27 +716,26 @@ local function pageExtraBody(y)
   --   自动下马 | 显示图标 | 图标复位
   --   当前坐骑：xxx        | 贴合
   if selKey() == "mount" then
-    y = y - GAP_BTN_DROP
-    toggleRow(X1, y, "自动下马", function() return U.DB.dmAuto ~= false end, function(v)
+    toggleRow(X1, y, U.L("自动下马"), function() return U.DB.dmAuto ~= false end, function(v)
       if U.DismountAuto then pcall(U.DismountAuto, v)
       else U.DB.dmAuto = v end
       if U.DismountApply then pcall(U.DismountApply) end
     end, BW)
-    toggleRow(X2, y, "显示图标", function() return U.DB.dmShow ~= false end, function(v)
+    toggleRow(X2, y, U.L("显示图标"), function() return U.DB.dmShow ~= false end, function(v)
       if U.DismountSetShow then pcall(U.DismountSetShow, v)
       else U.DB.dmShow = v end
       if U.DismountApply then pcall(U.DismountApply) end
     end, BW)
-    mkBtn("图标复位", X3, y, BW, 30, function()
+    mkBtn(U.L("图标复位"), X3, y, BW, 30, function()
       U.DB.dmPos = nil
       if U.DismountApply then pcall(U.DismountApply) end
       if U.Save then U.Save() end
     end)
     y = y - ROW
-    mkBtn("当前坐骑：" .. tostring(U.DB.dmMount or "未设置"), X1, y, 218, 30, function()
-      if U.DismountCycleMount then pcall(U.DismountCycleMount) else U.Say("下马助手未加载") end
+    mkBtn(L("当前坐骑：") .. tostring(U.DB.dmMount or L("未设置")), X1, y, 218, 30, function()
+      if U.DismountCycleMount then pcall(U.DismountCycleMount) else U.Say(L("下马助手未加载")) end
     end)
-    mkBtn("贴合", X3, y, BW, 30, function()
+    mkBtn(U.L("贴合"), X3, y, BW, 30, function()
       if U.TuckExtras then pcall(U.TuckExtras) end
       if syn then syn() end
     end)
@@ -668,13 +743,12 @@ local function pageExtraBody(y)
     return y
   end
 
-  y = y - GAP_BTN_DROP
   -- 这一排：贴合 / 重置 / 改用原生
-  mkBtn("贴合", X1, y, BW, 30, function()
+  mkBtn(U.L("贴合"), X1, y, BW, 30, function()
     if U.TuckExtras then pcall(U.TuckExtras) end
     if syn then syn() end
   end)
-  mkBtn("重置", X2, y, BW, 30, function()
+  mkBtn(U.L("重置"), X2, y, BW, 30, function()
     local k = selKey()
     if k == "mount" then
       U.DB.dmPos = nil
@@ -690,46 +764,44 @@ local function pageExtraBody(y)
     if U.Save then U.Save() end
     if syn then syn() end
   end)
-  mkBtn("改用原生", X3, y, BW, 30, function()
+  mkBtn(U.L("改用原生"), X3, y, BW, 30, function()
     U.DB.extraOff = true
     if U.Save then U.Save() end
     if U.ApplyExtra then pcall(U.ApplyExtra) end
     if U.RebuildBarPage then pcall(U.RebuildBarPage) end
     if U.AskReloadIfStuck then
       U.AskReloadIfStuck(function() return U.ExtraApplied and U.ExtraApplied() end,
-        "跳跃/目标没按预期切换。\n重载界面后会按现在选的状态显示。")
+        U.L("跳跃/目标没按预期切换。\n重载界面后会按现在选的状态显示。"))
     end
     if syn then syn() end
   end)
   y = y - ROW
   if selKey() == "target" then
-    y = y - GAP_BTN_DROP
-    section("附近目标列表（长按目标按钮打开）", y)
+    section(U.L("附近目标列表（长按目标按钮打开）"), y)
     y = y - SEC
-    toggleRow(X1, y, "玩家", function() return U.DB.extra.tlPlayers ~= false end, function(v)
+    toggleRow(X1, y, U.L("玩家"), function() return U.DB.extra.tlPlayers ~= false end, function(v)
       U.DB.extra.tlPlayers = v
       if U.RefreshTargetList then pcall(U.RefreshTargetList) end
     end, BW)
-    toggleRow(X2, y, "怪物", function() return U.DB.extra.tlMobs ~= false end, function(v)
+    toggleRow(X2, y, U.L("怪物"), function() return U.DB.extra.tlMobs ~= false end, function(v)
       U.DB.extra.tlMobs = v
       if U.RefreshTargetList then pcall(U.RefreshTargetList) end
     end, BW)
-    toggleRow(X3, y, "宠物图腾", function() return U.DB.extra.tlPets ~= false end, function(v)
+    toggleRow(X3, y, U.L("宠物图腾"), function() return U.DB.extra.tlPets ~= false end, function(v)
       U.DB.extra.tlPets = v
       if U.RefreshTargetList then pcall(U.RefreshTargetList) end
     end, BW)
     y = y - ROW
-    toggleRow(X1, y, "中立怪", function() return U.DB.extra.tlNeutral ~= false end, function(v)
+    toggleRow(X1, y, U.L("中立怪"), function() return U.DB.extra.tlNeutral ~= false end, function(v)
       U.DB.extra.tlNeutral = v
       if U.RefreshTargetList then pcall(U.RefreshTargetList) end
     end, BW)
-    y = y - ROW
-    toggleRow(X1, y, "锁定窗口", function() return U.DB.extra.tlLocked == true end, function(v)
+    toggleRow(X3, y, U.L("锁定窗口"), function() return U.DB.extra.tlLocked == true end, function(v)
       U.DB.extra.tlLocked = v
       if U.RefreshTargetList then pcall(U.RefreshTargetList) end
     end, BW)
     y = y - ROW
-    stepper(y, "透明度", function() return tonumber(U.DB.extra.tlAlpha) or 40 end,
+    stepper(y, U.L("透明度"), function() return tonumber(U.DB.extra.tlAlpha) or 40 end,
       function(v)
         U.DB.extra.tlAlpha = math.floor(v + 0.5)
         if U.RefreshTargetList then pcall(U.RefreshTargetList) end
@@ -740,22 +812,22 @@ local function pageExtraBody(y)
 end
 
 local function pageExtras(y)
-  section("跳跃 / 目标 / 上马", y)
+  section(U.L("跳跃 / 目标 / 上马"), y)
   y = y - SEC
   if U.DB.extraOff == true then
     -- 用客户端原生的（常显）：只留恢复入口
-    mkBtn("恢复 Uplus 跳跃/目标", X1, y - 6, 218, 34, function()
+    mkBtn(U.L("恢复 Uplus 跳跃/目标"), X1, y - 6, 218, 34, function()
       U.DB.extraOff = false
       if U.Save then U.Save() end
       if U.ApplyExtra then pcall(U.ApplyExtra) end
       if U.RebuildBarPage then pcall(U.RebuildBarPage) end
       if U.AskReloadIfStuck then
         U.AskReloadIfStuck(function() return U.ExtraApplied and U.ExtraApplied() end,
-          "跳跃/目标没按预期切换。\n重载界面后会按现在选的状态显示。")
+          U.L("跳跃/目标没按预期切换。\n重载界面后会按现在选的状态显示。"))
       end
       if syn then syn() end
     end)
-    mkBtn("当前为原生常显", X3, y - 4, 104, 30, nil)
+    mkBtn(U.L("当前为原生常显"), X3, y - 4, 104, 30, nil)
     y = y - ROW
   else
     -- 选择要调的对象：跳跃 / 目标 / 上马（和动作条页选条一个用法）
@@ -765,14 +837,14 @@ local function pageExtras(y)
       return k
     end
     local selBtns = {}
-    local selDefs = { { "jump", "跳跃" }, { "target", "目标" }, { "mount", "上马" } }
+    local selDefs = { { "jump", U.L("跳跃") }, { "target", U.L("目标") }, { "mount", U.L("上马") } }
     local si
     for si = 1, 3 do
       local key, desc = selDefs[si][1], selDefs[si][2]
       local sx = (si == 1) and X1 or ((si == 2) and X2 or X3)
       local b = mkBtn(desc, sx, y, BW, 30, function()
         U.DB.editExtra = key
-        if syn then syn() end
+        if U.RebuildBarPage then pcall(U.RebuildBarPage) end
       end)
       b.__ekey = key
       selBtns[si] = b
@@ -802,9 +874,9 @@ local function pageBar()
   local y = TOP
 
   if U.DB.barsOff == true then
-    section("动作条", y)
+    section(U.L("动作条"), y)
     y = y - SEC
-    mkBtn("恢复 Uplus 动作条", X1, y - 6, 218, 34, function()
+    mkBtn(U.L("恢复 Uplus 动作条"), X1, y - 6, 218, 34, function()
       U.DB.barsOff = false
       if U.RebuildBag then pcall(U.RebuildBag) end
       if U.Save then U.Save() end
@@ -817,22 +889,22 @@ local function pageBar()
           local b = U.G and U.G("UplusBar1")
           if U.DB.barsOff then return (not b) or (not b:IsShown()) end
           return b ~= nil and b:IsShown()
-        end, "动作条没按预期切换。\n重载界面后会按现在选的状态显示。")
+        end, U.L("动作条没按预期切换。\n重载界面后会按现在选的状态显示。"))
       end
       if syn then syn() end
     end)
-    mkBtn("当前用客户端自带", X3, y - 4, 104, 30, nil)
+    mkBtn(U.L("当前用客户端自带"), X3, y - 4, 104, 30, nil)
     y = y - ROW
-    mkBtn("位置 / 布局存档保留，移动模式可拖动", X1, y, 332, 30, nil)
+    mkBtn(U.L("位置 / 布局存档保留，移动模式可拖动"), X1, y, 332, 30, nil)
     y = y - ROW
     return pageExtras(y)
   end
 
-  section("选择要调的条 / 按钮", y)
+  section(U.L("选择要调的条 / 按钮"), y)
   y = y - SEC
   local sel = {}
   local EXK = { "jump", "target", "mount" }
-  local EXS = { "\232\183\179", "\231\155\174", "\233\169\172" }
+  local EXS = { U.L("跳"), U.L("目"), U.L("马") }
   local i
   for i = 1, 7 do
     local sid = i
@@ -875,14 +947,14 @@ local function pageBar()
 
   if U.DB.editKind == "extra" then
     if U.DB.extraOff == true then
-      mkBtn("恢复 Uplus 跳跃/目标", X1, y - 6, 218, 34, function()
+      mkBtn(U.L("恢复 Uplus 跳跃/目标"), X1, y - 6, 218, 34, function()
         U.DB.extraOff = false
         if U.Save then U.Save() end
         if U.ApplyExtra then pcall(U.ApplyExtra) end
         if U.RebuildBarPage then pcall(U.RebuildBarPage) end
         if U.AskReloadIfStuck then
           U.AskReloadIfStuck(function() return U.ExtraApplied and U.ExtraApplied() end,
-            "跳跃/目标没按预期切换。\n重载界面后会按现在选的状态显示。")
+            U.L("跳跃/目标没按预期切换。\n重载界面后会按现在选的状态显示。"))
         end
         if syn then syn() end
       end)
@@ -894,9 +966,9 @@ local function pageBar()
 
   local function conf() return U.BarConf(U.DB.editBar or 1) end
 
-  section("布局", y)
-  y = y - SEC
-  stepper(y, "格子总数", function() return conf().slots or 12 end,
+  section(U.L("布局"), y - 5)
+  y = y - SEC + 10
+  stepper(y, U.L("格子总数"), function() return conf().slots or 12 end,
     function(v)
       local slots = math.floor(v + 0.5)
       if slots < 1 then slots = 1 elseif slots > 12 then slots = 12 end
@@ -905,14 +977,14 @@ local function pageBar()
       if U.KeepBarCorner then pcall(U.KeepBarCorner, U.DB.editBar) end
       if U.ApplyBar then pcall(U.ApplyBar) end
     end, 1, 12, 1); y = y - ROW
-  stepper(y, "每行数量", function() return conf().cols end,
+  stepper(y, U.L("每行数量"), function() return conf().cols end,
     function(v)
       if U.SyncBarSize then pcall(U.SyncBarSize, U.DB.editBar) end
       conf().cols = math.floor(v + 0.5)
       if U.KeepBarCorner then pcall(U.KeepBarCorner, U.DB.editBar) end
       if U.ApplyBar then pcall(U.ApplyBar) end
     end, 1, 12, 1); y = y - ROW
-  stepper(y, "格子大小", function() return U.ExtraSizeToOffset(conf().size) end,
+  stepper(y, U.L("格子大小"), function() return U.ExtraSizeToOffset(conf().size) end,
     function(v)
       local actual = U.ExtraOffsetToSize(math.floor(v + 0.5))
       local minSize, maxSize = U.EXTRA_SIZE_MIN or 58, U.EXTRA_SIZE_MAX or 154
@@ -922,32 +994,32 @@ local function pageBar()
       if U.KeepBarCorner then pcall(U.KeepBarCorner, U.DB.editBar) end
       if U.ApplyBar then pcall(U.ApplyBar) end
     end, (U.EXTRA_SIZE_MIN_OFFSET or -32), (U.EXTRA_SIZE_MAX_OFFSET or 64), 2); y = y - ROW
-  stepper(y, "间距", function() return conf().gap end,
+  stepper(y, U.L("间距"), function() return conf().gap end,
     function(v)
       if U.SyncBarSize then pcall(U.SyncBarSize, U.DB.editBar) end
       conf().gap = math.floor(v + 0.5)
       if U.KeepBarCorner then pcall(U.KeepBarCorner, U.DB.editBar) end
       if U.ApplyBar then pcall(U.ApplyBar) end
     end, 0, 20, 2); y = y - ROW
-  stepper(y, "透明度", function() return conf().alpha or 1 end,
+  stepper(y, U.L("透明度"), function() return conf().alpha or 1 end,
     function(v)
       conf().alpha = v
       if U.ApplyBar then pcall(U.ApplyBar) end
     end, 0.2, 1.0, 0.1, 1); y = y - ROW
   y = y - 6
 
-  section("显示", y)
+  section(U.L("显示"), y)
   y = y - SEC
-  toggleRow(X1, y, "简洁", function() return U.DB.simple == true end, function(v)
+  toggleRow(X1, y, U.L("简洁"), function() return U.DB.simple == true end, function(v)
     U.DB.simple = v
     if U.RefreshBar then pcall(U.RefreshBar) end
   end, BW)
-  toggleRow(X2, y, "锁定", function() return U.DB.lock == true end, function(v)
+  toggleRow(X2, y, U.L("锁定"), function() return U.DB.lock == true end, function(v)
     U.DB.lock = v
     if U.MarkManualActionBarLock then pcall(U.MarkManualActionBarLock) end
     if U.RebuildBag then pcall(U.RebuildBag) end
   end, BW)
-  toggleRow(X3, y, function(on) return on and "显示" or "隐藏" end, function()
+  toggleRow(X3, y, function(on) return on and U.L("显示") or U.L("隐藏") end, function()
     return U.DB.bars[U.DB.editBar] ~= false
   end, function(v)
     U.DB.bars[U.DB.editBar] = v
@@ -955,23 +1027,22 @@ local function pageBar()
   end, BW)
   y = y - ROW
 
-  section("操作", y)
+  section(U.L("操作"), y)
   y = y - SEC
-  mkBtn("重置位置", X1, y, BW, 30, function()
+  mkBtn(U.L("重置位置"), X1, y, BW, 30, function()
     U.DB.anchors[U.DB.editBar] = nil
     if U.Save then U.Save() end
     if U.LayoutBar then pcall(U.LayoutBar) end
   end)
-  mkBtn("贴合动作条", X2, y, BW, 30, function()
+  mkBtn(U.L("贴合动作条"), X2, y, BW, 30, function()
     if U.StackBars then pcall(U.StackBars) end
     if syn then syn() end
   end)
-  mkBtn("改用原生", X3, y, BW, 30, function()
+  mkBtn(U.L("改用原生"), X3, y, BW, 30, function()
     U.DB.barsOff = true
     if U.RebuildBag then pcall(U.RebuildBag) end
-    -- 原生动作条模式下，跳跃/目标也切回客户端原生按钮，避免“动作条原生、
-    -- 跳/目还是 Uplus 自绘”的混合状态。
-    U.DB.extraOff = true
+    -- 原生动作条与独立按钮互不联动：切原生动作条后，跳跃/目标仍用 Uplus 的。
+    U.DB.extraOff = false
     if U.Save then U.Save() end
     if U.ApplyBar then pcall(U.ApplyBar) end
     if U.ApplyExtra then pcall(U.ApplyExtra) end
@@ -981,7 +1052,7 @@ local function pageBar()
           local b = U.G and U.G("UplusBar1")
           if U.DB.barsOff then return (not b) or (not b:IsShown()) end
           return b ~= nil and b:IsShown()
-        end, "动作条没按预期切换。\n重载界面后会按现在选的状态显示。")
+        end, U.L("动作条没按预期切换。\n重载界面后会按现在选的状态显示。"))
       end
     if syn then syn() end
   end)
@@ -990,9 +1061,9 @@ local function pageBar()
 end
 
 -- ===== 第 1 页：资源条 =====
-local RES_LABEL = { power = "能量", combo = "连击", self = "自己",
-                    target = "目标", pet = "宠物", shard = "碎片",
-                    swing = "平砍", swingranged = "远程" }
+local RES_LABEL = { power = U.L("能量"), combo = U.L("连击"), self = U.L("自己"),
+                    target = U.L("目标"), pet = U.L("宠物"), shard = U.L("碎片"),
+                    swing = U.L("平砍"), swingranged = U.L("远程") }
 local resSel
 local resPop, resPopKey
 local function HideResPop() if resPop then resPop:Hide() end end
@@ -1012,20 +1083,22 @@ end
 local function ResPopRefresh()
   if not resPop or not resPopKey then return end
   local k = resPopKey
-  resPopTitle:SetText(RES_LABEL[k] or k)
+  resPopTitle:SetText(L(RES_LABEL[k] or k))
   resPopVal:SetText(tostring(ResRowH(k)))
-  local txt = (U.ResTxtOn and U.ResTxtOn(k)) and "开" or "关"
-  resPopText.lbl:SetText("文字：" .. txt)
-  setToggle(resPopText, "文字：" .. txt, txt == "开")
+  local txt = (U.ResTxtOn and U.ResTxtOn(k)) and U.L("开") or U.L("关")
+  local textLabel = L("文字：" .. txt)
+  resPopText.lbl:SetText(textLabel)
+  setToggle(resPopText, textLabel, txt == U.L("开"))
   local on = (U.ResPartOn and U.ResPartOn(k)) and true or false
-  resPopOff.lbl:SetText(on and "关闭这一行" or "打开这一行")
-  setToggle(resPopOff, resPopOff.lbl:GetText(), on)
+  local offLabel = L(on and U.L("关闭这一行") or U.L("打开这一行"))
+  resPopOff.lbl:SetText(offLabel)
+  setToggle(resPopOff, offLabel, on)
 end
 
 local function ResPopShow(key, btn, rowY)
   if not resPop then return end
   if (U.ResCanPart and not U.ResCanPart(key)) then
-    if U.Say then U.Say("这一项当前不可用") end
+    if U.Say then U.Say(L("这一项当前不可用")) end
     return
   end
   resPopKey = key
@@ -1044,44 +1117,45 @@ end
 local function pageRes()
   local y = TOP
 
-  section("显示", y)
+  section(U.L("显示"), y)
   y = y - SEC
-  toggleRow(X1, y, "显示", function() return U.DB.resOn ~= false end, function(v)
+  toggleRow(X1, y, U.L("显示"), function() return U.DB.resOn ~= false end, function(v)
     U.DB.resOn = v
     if U.ApplyRes then pcall(U.ApplyRes) end
   end, BW)
-  toggleRow(X2, y, "背景", function() return U.DB.resBg ~= false end, function(v)
+  toggleRow(X2, y, U.L("背景"), function() return U.DB.resBg ~= false end, function(v)
     U.DB.resBg = v
     if U.LayoutRes then pcall(U.LayoutRes) end
   end, BW)
-  toggleRow(X3, y, "仅战斗", function() return U.DB.resCombatOnly == true end, function(v)
+  toggleRow(X3, y, U.L("仅战斗"), function() return U.DB.resCombatOnly == true end, function(v)
     U.DB.resCombatOnly = v
     if U.ApplyRes then pcall(U.ApplyRes) end
   end, BW)
   y = y - ROW
 
-  section("尺寸", y)
+  section(U.L("尺寸"), y)
   y = y - SEC
-  stepper(y, "宽度", function() return U.DB.resWidth or 200 end, function(v)
+  stepper(y, U.L("宽度"), function() return U.DB.resWidth or 200 end, function(v)
     U.DB.resWidth = math.floor(v + 0.5)
     if U.ApplyRes then pcall(U.ApplyRes) end
   end, 120, 320, 10); y = y - ROW
-  stepper(y, "缩放", function() return U.DB.resScale or 1 end, function(v)
+  stepper(y, U.L("缩放"), function() return U.DB.resScale or 1 end, function(v)
     U.DB.resScale = v
     if U.ApplyRes then pcall(U.ApplyRes) end
   end, 0.8, 1.6, 0.1, 1); y = y - ROW
-  stepper(y, "透明度", function() return U.DB.resAlpha or 1 end, function(v)
+  stepper(y, U.L("透明度"), function() return U.DB.resAlpha or 1 end, function(v)
     U.DB.resAlpha = v
     if U.ApplyRes then pcall(U.ApplyRes) end
   end, 0.3, 1, 0.1, 1); y = y - ROW
 
-  section("组件（点开可单独调行高 / 文字 / 开关）", y)
+  y = y - 3
+  section(U.L("组件（点开可单独调行高 / 文字 / 开关）"), y)
   y = y - SEC
   local function part(key, label, x)
     local b
     b = mkBtn(label, x, y, BW, 30, function()
       if U.ResCanPart and not U.ResCanPart(key) then
-        if U.Say then U.Say(label .. "：当前不可用") end
+        if U.Say then U.Say(L(label) .. L("：当前不可用")) end
         return
       end
       if resSel == key then resSel = nil else resSel = key end   -- 注意不能写成 a and nil or b
@@ -1092,7 +1166,7 @@ local function pageRes()
   wl[#wl + 1] = function()
       local usable = (not U.ResCanPart) or (U.ResCanPart(key) and true or false)
       local on = usable and ((U.ResPartOn and U.ResPartOn(key)) and true or false)
-      setToggle(b, label, on)
+      setToggle(b, L(label), on)
       -- 绿边只表示「这一行开着」；被选中调参的按钮用金边区分
       if resSel == key then b:SetBackdropBorderColor(0.85, 0.70, 0.35, 1) end
       if not usable then
@@ -1107,43 +1181,42 @@ local function pageRes()
     end
     return b
   end
-  part("power", "能量", X1)
-  part("combo", "连击", X2)
-  part("self", "自己", X3)
+  part("power", U.L("能量"), X1)
+  part("combo", U.L("连击"), X2)
+  part("self", U.L("自己"), X3)
   y = y - ROW
-  part("target", "目标", X1)
-  part("pet", "宠物", X2)
-  part("shard", "碎片", X3)
+  part("target", U.L("目标"), X1)
+  part("pet", U.L("宠物"), X2)
+  part("shard", U.L("碎片"), X3)
   y = y - ROW
-  part("swing", "平砍", X1)
-  part("swingranged", "远程", X2)
+  part("swing", U.L("平砍"), X1)
+  part("swingranged", U.L("远程"), X2)
   y = y - ROW
 
   -- 选中组件后，选项直接展示在按钮下方（不再弹右侧小窗）
   if resSel and RES_LABEL[resSel] then
-    section("「" .. (RES_LABEL[resSel] or resSel) .. "」选项", y)
+    section(L("「" .. (RES_LABEL[resSel] or resSel) .. U.L("」选项")), y)
     y = y - SEC
     -- 平砍那两条要能做得更薄（下限 4），其它行沿用 8
     local hMin = 8
     if resSel == "swing" then hMin = 4
     elseif resSel == "swingranged" then hMin = 6 end
-    stepper(y, "行高", function() return ResRowH(resSel) end, function(v)
+    stepper(y, U.L("行高"), function() return ResRowH(resSel) end, function(v)
       U.DB.resH = U.DB.resH or {}
       U.DB.resH[resSel] = v
       if U.UpdateRes then pcall(U.UpdateRes) end
     end, hMin, 20, 1, 0); y = y - ROW
     -- 行高控件和上移/下移这一排按钮之间留一点额外间距
-    y = y - GAP_BTN_DROP
     -- 位置：和上一条 / 下一条交换（主手副手一起挪，不会分开）
     -- 上移 / 下移 / 文字 / 显示 放在同一排（4 个小按钮），少占一行
     local SW = 76
-    mkBtn("上移", X1, y, SW, 30, function()
+    mkBtn(U.L("上移"), X1, y, SW, 30, function()
       if U.ResMove then pcall(U.ResMove, resSel, -1) end
     end)
-    mkBtn("下移", X1 + 80, y, SW, 30, function()
+    mkBtn(U.L("下移"), X1 + 80, y, SW, 30, function()
       if U.ResMove then pcall(U.ResMove, resSel, 1) end
     end)
-    toggleRow(X1 + 160, y, "\230\150\135\229\173\151", function()
+    toggleRow(X1 + 160, y, U.L("文字"), function()
       return (U.ResTxtOn and U.ResTxtOn(resSel)) and true or false
     end, function(v)
       if U.ResTxtSet then U.ResTxtSet(resSel, v)
@@ -1155,7 +1228,7 @@ local function pageRes()
     end, SW, function()
       return (not U.ResCanText) or U.ResCanText(resSel)
     end)
-    toggleRow(X1 + 240, y, function(on) return (on and "显示" or "隐藏") end, function()
+    toggleRow(X1 + 240, y, function(on) return (on and U.L("显示") or U.L("隐藏")) end, function()
       return (U.ResPartOn and U.ResPartOn(resSel)) and true or false
     end, function(v)
       if U.SetResPart then pcall(U.SetResPart, resSel, v)
@@ -1174,7 +1247,7 @@ local function BuildResPop()
   resPop = CreateFrame("Frame", "UplusResPopup", UIParent)
   resPop:SetWidth(200)
   resPop:SetHeight(176)
-  if resPop.SetFrameStrata then resPop:SetFrameStrata("DIALOG") end
+  if resPop.SetFrameStrata then resPop:SetFrameStrata("BACKGROUND") end
   if resPop.SetFrameLevel then resPop:SetFrameLevel((tonumber(p:GetFrameLevel()) or 1) + 20) end
   resPop:SetBackdrop({
     bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
@@ -1188,12 +1261,12 @@ local function BuildResPop()
 
   resPopTitle = resPop:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   resPopTitle:SetPoint("TOPLEFT", resPop, "TOPLEFT", 10, -8)
-  resPopTitle:SetText("组件")
+  resPopTitle:SetText(L("组件"))
   if resPopTitle.SetTextColor then resPopTitle:SetTextColor(0.85, 0.70, 0.35) end
 
   local hdLbl = resPop:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   hdLbl:SetPoint("TOPLEFT", resPop, "TOPLEFT", 12, -38)
-  hdLbl:SetText("行高")
+  hdLbl:SetText(L("行高"))
   resPopVal = resPop:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   resPopVal:SetPoint("TOPRIGHT", resPop, "TOPRIGHT", -92, -38)
   resPopVal:SetText("12")
@@ -1213,7 +1286,10 @@ local function BuildResPop()
     b:SetBackdropBorderColor(0.62, 0.52, 0.30, 1)
     b.lbl = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     b.lbl:SetPoint("CENTER", b, "CENTER")
+    b.__w = w
+    text = L(text)
     b.lbl:SetText(tint(text, true))
+    FitButtonLabel(b, text)
     b:SetScript("OnClick", function() if fn then pcall(fn) end end)
     return b
   end
@@ -1233,7 +1309,7 @@ local function BuildResPop()
   popBtn("-", 34, 26, 118, -32, function() editH(-1) end)
   popBtn("+", 34, 26, 156, -32, function() editH(1) end)
 
-  resPopText = popBtn("文字：开", 176, 28, 12, -66, function()
+  resPopText = popBtn(U.L("文字：开"), 176, 28, 12, -66, function()
     local k = resPopKey
     if not k then return end
     local cur = (U.ResTxtOn and U.ResTxtOn(k)) and true or false
@@ -1244,7 +1320,7 @@ local function BuildResPop()
     ResPopRefresh()
   end)
 
-  resPopOff = popBtn("关闭这一行", 176, 28, 12, -100, function()
+  resPopOff = popBtn(U.L("关闭这一行"), 176, 28, 12, -100, function()
     local k = resPopKey
     if not k then return end
     local on = (U.ResPartOn and U.ResPartOn(k)) and true or false
@@ -1258,7 +1334,7 @@ local function BuildResPop()
     ResPopRefresh()
   end)
 
-  popBtn("收起", 176, 26, 12, -134, function() resPop:Hide() end)
+  popBtn(U.L("收起"), 176, 26, 12, -134, function() resPop:Hide() end)
   resPop:Hide()
   return resPop
 end
@@ -1266,10 +1342,21 @@ end
 -- 页内状态变了（比如动作条从「关」变「开」），要重建这一页的控件，
 -- 否则面板上还显示旧状态的那套按钮
 -- 用页构建函数返回的最终 y 精确设页高（底部固定按钮留 96px）
-local function MeasurePage(n, yEnd)
-  if type(yEnd) ~= "number" or yEnd >= 0 then return end
-  -- 页面函数返回的是最后一行顶部：底部按钮区(12+34) + 7 像素间距 + 行高 37
-  local h = math.floor(-yEnd + 83)
+local function MeasurePage(n, builder)
+  if type(builder) ~= "function" then return end
+  local oldBuilding = buildingPage
+  buildingPage = true
+  pageBottom = nil
+  local ok, yEnd = pcall(builder)
+  buildingPage = oldBuilding
+  if not ok then error(yEnd) end
+  local bottom = pageBottom
+  if type(bottom) ~= "number" then
+    if type(yEnd) ~= "number" or yEnd >= 0 then return end
+    bottom = yEnd - 30
+  end
+  PAGE_END[n] = bottom
+  local h = math.floor(-bottom + FooterGap(n) + 34 + 7)
   if h < 300 then h = 300 end
   TAB_H[n] = h
 end
@@ -1291,8 +1378,7 @@ local function RebuildPage(n, builder)
   widgetsByTab[n] = {}
   local stay = curTab
   curTab = n
-  local yEnd = builder()
-  MeasurePage(n, yEnd)
+  MeasurePage(n, builder)
   curTab = stay
   switchTab(stay)
   if syn then syn() end
@@ -1317,7 +1403,9 @@ local function Build()
   p:SetHeight(TAB_H[1])
   curTab = 1
   placePanel()
-  p:SetFrameStrata("DIALOG")
+  -- 配置面板整体放在所有游戏界面下方，按钮和背景保持同一层。
+  p:SetFrameStrata("BACKGROUND")
+  if p.SetFrameLevel then pcall(p.SetFrameLevel, p, 1) end
   p:SetMovable(true)
   p:EnableMouse(true)
   p:SetScript("OnMouseDown", function()
@@ -1363,7 +1451,7 @@ local function Build()
 
   local title = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   title:SetPoint("LEFT", logo, "RIGHT", 8, 0)
-  title:SetText("|cffd8c081Uplus|r |cff888888设置|r  |cff888888by Hxy|r")
+  title:SetText(L("|cffd8c081Uplus|r |cff888888设置|r  |cff888888by Hxy|r"))
 
   scaleLbl = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   scaleLbl:SetPoint("RIGHT", p, "TOPRIGHT", -78, -19)
@@ -1379,13 +1467,6 @@ local function Build()
     applyScale((U.DB.panelScale or 1) + 0.1)
   end, true)
   bP:ClearAllPoints(); bP:SetPoint("TOPRIGHT", p, "TOPRIGHT", -14, -6)
-  -- 缩放按钮压在拖动把手之上，否则点了会被把手吃掉
-  if bM.SetFrameLevel then
-    pcall(bM.SetFrameLevel, bM, (tonumber(p:GetFrameLevel()) or 1) + 20)
-  end
-  if bP.SetFrameLevel then
-    pcall(bP.SetFrameLevel, bP, (tonumber(p:GetFrameLevel()) or 1) + 20)
-  end
 
   pages[1], pages[2], pages[3] = {}, {}, {}
 
@@ -1399,26 +1480,26 @@ local function Build()
     end, true)
   end
 
-  curTab = 1; MeasurePage(1, pageBar())
-  curTab = 2; MeasurePage(2, pageRes())
-  curTab = 3; MeasurePage(3, pageCtrl())
+  curTab = 1; MeasurePage(1, pageBar)
+  curTab = 2; MeasurePage(2, pageRes)
+  curTab = 3; MeasurePage(3, pageCtrl)
 
   -- 底部固定一行：移动模式 + 关闭（切页也一直在，不随页签藏）
-  local moveBtn = mkBtn("移动模式", 0, 0, 80, 34, function()
+  local moveBtn = mkBtn(U.L("移动模式"), 0, 0, 110, 34, function()
     U.SetMove(not U.move)
     if syn then syn() end
   end, true)
   moveBtn:ClearAllPoints()
-  moveBtn:SetPoint("BOTTOM", p, "BOTTOM", -90, 12)
+  moveBtn:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 10, 7)
   local wl = widgetsByTab[curTab]
   wl[#wl + 1] = function()
     local on = U.move and true or false
-    moveBtn.lbl:SetText(tint(on and "退出移动" or "移动模式", true))
-    setToggle(moveBtn, moveBtn.lbl:GetText(), on)
+    local txt = L(on and U.L("退出移动") or U.L("移动模式"))
+    setToggle(moveBtn, txt, on)
   end
 
   -- 吸附：公共按钮（所有页都在），放移动模式后面、关闭前面
-  local snapBtn = mkBtn("吸附", 0, 0, 80, 34, function()
+  local snapBtn = mkBtn(U.L("吸附"), 0, 0, 110, 34, function()
     local v = not (U.DB.extra and U.DB.extra.snap ~= false)
     U.DB.extra.snap = v
     if U.ApplyExtra then pcall(U.ApplyExtra) end
@@ -1426,14 +1507,13 @@ local function Build()
     if syn then syn() end
   end, true)
   snapBtn:ClearAllPoints()
-  snapBtn:SetPoint("BOTTOM", p, "BOTTOM", 0, 12)
+  snapBtn:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 126, 7)
   wl[#wl + 1] = function()
     local on = (U.DB.extra and U.DB.extra.snap ~= false) and true or false
-    snapBtn.lbl:SetText(tint("吸附", on))
-    setToggle(snapBtn, "吸附", on)
+    setToggle(snapBtn, L("吸附"), on)
   end
 
-  local close = mkBtn("关闭", 0, 0, 80, 34, function()
+  local close = mkBtn(U.L("关闭"), 0, 0, 110, 34, function()
     if U.HideResPopup then pcall(U.HideResPopup) end
     panelShown = false
     if U.ResPreview then pcall(U.ResPreview, nil) end
@@ -1441,7 +1521,24 @@ local function Build()
     if U.move then U.SetMove(false) end
   end, true)
   close:ClearAllPoints()
-  close:SetPoint("BOTTOM", p, "BOTTOM", 90, 12)
+  close:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 242, 7)
+
+  positionFooter = function()
+    local tab = curTab
+    local bottom = PAGE_END[tab]
+    if type(bottom) ~= "number" then return end
+    local fg = FooterGap(tab)
+    p:SetHeight(math.max(300, -bottom + fg + 34 + 7))
+    local top = bottom - fg
+    local btns = { { moveBtn, 10 }, { snapBtn, 126 }, { close, 242 } }
+    local i
+    for i = 1, #btns do
+      local b, x = btns[i][1], btns[i][2]
+      b:ClearAllPoints()
+      b:SetPoint("TOPLEFT", p, "TOPLEFT", x, top)
+    end
+  end
+  positionFooter()
 
   switchTab(1)
   if syn then syn() end
@@ -1452,7 +1549,7 @@ function U.OpenPanel()
   local ok, panel = pcall(Build)
   if not ok then
     p = nil            -- 半成品丢掉，下次打开重新构建
-    U.Say("面板构建失败：" .. tostring(panel))
+    U.Say(L("面板构建失败：") .. tostring(panel))
     return
   end
   if panelShown then

@@ -74,7 +74,7 @@ end
 
 local function IsBind(txt)
   if type(txt) ~= "string" then return false end
-  return string.find(txt, "绑定", 1, true) ~= nil
+  return string.find(txt, U.L("绑定"), 1, true) ~= nil
 end
 
 -- 扫一遍可见的静态弹窗，碰到绑定提示就确认
@@ -92,7 +92,7 @@ function U.BindConfirmOnce()
         if Accept(f) then
           n = n + 1
           lastClick = now
-          Say("已自动确认绑定提示")
+          Say(U.L("已自动确认绑定提示"))
           break
         end
       end
@@ -107,7 +107,7 @@ function U.BindConfirmSet(v)
     U.DB.autoBind = on
     if U.Save then pcall(U.Save) end
   end
-  Say("绑定确认自动点确定：" .. (on and "开" or "关"))
+  Say(U.L("绑定确认自动点确定：") .. (on and U.L("开") or U.L("关")))
   return on
 end
 

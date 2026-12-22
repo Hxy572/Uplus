@@ -43,17 +43,17 @@ end
 
 -- 频道号按游戏里的实际列表：3 本地防务、4 世界防务、5 寻求组队
 U.ChatButtons = {
-  { "说", "/s ", nil, "说话  /s" },
-  { "喊", "/y ", nil, "呼喊  /y" },
-  { "会", "/g ", nil, "公会  /g" },
-  { "队", "/p ", nil, "小队  /p" },
-  { "团", "/ra ", nil, "团队  /ra" },
-  { "综", "/1 ", nil, "综合  /1" },
-  { "交", "/2 ", nil, "交易  /2" },
-  { "本", "/3 ", nil, "本地防务  /3" },
-  { "世", "/4 ", nil, "世界防务  /4" },
-  { "组", "/5 ", nil, "寻求组队  /5" },
-  { "骰", nil, "roll", "掷骰  /random 100" },
+  { U.L("说"), "/s ", nil, U.L("说话  /s") },
+  { U.L("喊"), "/y ", nil, U.L("呼喊  /y") },
+  { U.L("会"), "/g ", nil, U.L("公会  /g") },
+  { U.L("队"), "/p ", nil, U.L("小队  /p") },
+  { U.L("团"), "/ra ", nil, U.L("团队  /ra") },
+  { U.L("综"), "/1 ", nil, U.L("综合  /1") },
+  { U.L("交"), "/2 ", nil, U.L("交易  /2") },
+  { U.L("本"), "/3 ", nil, U.L("本地防务  /3") },
+  { U.L("世"), "/4 ", nil, U.L("世界防务  /4") },
+  { U.L("组"), "/5 ", nil, U.L("寻求组队  /5") },
+  { U.L("骰"), nil, "roll", U.L("掷骰  /random 100") },
 }
 
 local bar, handle
@@ -214,10 +214,10 @@ local function Build()
     b:SetBackdropBorderColor(0.42, 0.39, 0.34, 1)
     local t = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     t:SetPoint("CENTER", b, "CENTER", 0, 0)
-    t:SetText(d[1])
+    t:SetText(L(d[1]))
     ScaleFont(t, ChatScale())
     b.lbl = t
-    local tip = d[4] or d[1]
+    local tip = L(d[4] or d[1])
     b:SetScript("OnClick", function()
       if U.move then return end
       if d[3] == "roll" then ChatRoll() else ChatOpen(d[2] or "/s ") end
@@ -288,7 +288,7 @@ function U.ChatBarToggle()
   if U.Save then U.Save() end
   ApplyPos()
   U.ApplyChatBar()
-  Say(U.DB.chatBar and "聊天栏：开" or "聊天栏：关")
+  Say(U.DB.chatBar and U.L("聊天栏：开") or U.L("聊天栏：关"))
 end
 
 function U.ChatBarMoveChanged()

@@ -61,8 +61,8 @@ local FIN_ICONS = {
   ["Interface\\Icons\\Ability_GhoulFrenzy"] = true,
 }
 local FIN_NAMES = {
-  ["剔骨"] = true, ["割裂"] = true, ["肾击"] = true, ["破甲"] = true,
-  ["凶猛撕咬"] = true, ["撕扯"] = true,
+  [U.L("剔骨")] = true, [U.L("割裂")] = true, [U.L("肾击")] = true, [U.L("破甲")] = true,
+  [U.L("凶猛撕咬")] = true, [U.L("撕扯")] = true,
   ["Eviscerate"] = true, ["Rupture"] = true, ["Kidney Shot"] = true,
   ["Expose Armor"] = true, ["Ferocious Bite"] = true, ["Rip"] = true,
 }
@@ -110,9 +110,9 @@ local helpCache = {}
 -- 增益技能（真言术：韧、恢复、盾…）的提示会写“提高/恢复/吸收”，攻击技能写
 -- “造成/伤害”。这个客户端没有 IsHarmfulSpell/IsHelpfulSpell，只能从技能提示
 -- 认；只对超距结果 0/false 的技能扫一次，并按技能贴图缓存。
-local HARMFUL_WORDS = { "造成", "deals", "inflict", "causes" }
-local HELPFUL_WORDS = { "提高", "恢复", "增加", "吸收", "增益", "祝福", "庇护", "治疗",
-  "耐力", "智力", "精神", "力量", "敏捷", "护甲", "抗性", "heal", "restore",
+local HARMFUL_WORDS = { U.L("造成"), "deals", "inflict", "causes" }
+local HELPFUL_WORDS = { U.L("提高"), U.L("恢复"), U.L("增加"), U.L("吸收"), U.L("增益"), U.L("祝福"), U.L("庇护"), U.L("治疗"),
+  U.L("耐力"), U.L("智力"), U.L("精神"), U.L("力量"), U.L("敏捷"), U.L("护甲"), U.L("抗性"), "heal", "restore",
   "increase", "absorb", "buff", "stamina", "intellect", "spirit", "armor", "resist" }
 local function ActionHelpful(slot, tex)
   local key = tostring(tex or slot)
@@ -155,7 +155,7 @@ local function IsFinisher(slot, tex)
   for i = 1, #lines do
     local l = lines[i]
     if string.find(l, "Finishing move", 1, true)
-       or string.find(l, "终结技", 1, true) then
+       or string.find(l, U.L("终结技"), 1, true) then
       fin = true
     end
     local nm
@@ -167,9 +167,9 @@ local function IsFinisher(slot, tex)
   if not fin then
     for i = 1, #lines do
       local low = string.lower(lines[i])
-      if string.find(low, "连击点", 1, true) or string.find(low, "combo point", 1, true) then
-        if string.find(low, "每个", 1, true) or string.find(low, "每点", 1, true)
-           or string.find(low, "终结", 1, true) or string.find(low, "消耗", 1, true)
+      if string.find(low, U.L("连击点"), 1, true) or string.find(low, "combo point", 1, true) then
+        if string.find(low, U.L("每个"), 1, true) or string.find(low, U.L("每点"), 1, true)
+           or string.find(low, U.L("终结"), 1, true) or string.find(low, U.L("消耗"), 1, true)
            or string.find(low, "finishing", 1, true) then
           fin = true
           break

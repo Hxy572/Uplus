@@ -39,15 +39,15 @@ local CLASS_COLOR = {
 
 -- EH 的 EVAL_CLASS_LIST：本地化职业名 -> token
 local LOCALIZED = {
-  ["战士"] = "WARRIOR", ["Warrior"] = "WARRIOR",
-  ["圣骑士"] = "PALADIN", ["Paladin"] = "PALADIN",
-  ["猎人"] = "HUNTER", ["Hunter"] = "HUNTER",
-  ["潜行者"] = "ROGUE", ["盗贼"] = "ROGUE", ["Rogue"] = "ROGUE",
-  ["牧师"] = "PRIEST", ["Priest"] = "PRIEST",
-  ["萨满祭司"] = "SHAMAN", ["萨满"] = "SHAMAN", ["Shaman"] = "SHAMAN",
-  ["法师"] = "MAGE", ["Mage"] = "MAGE",
-  ["术士"] = "WARLOCK", ["Warlock"] = "WARLOCK",
-  ["德鲁伊"] = "DRUID", ["Druid"] = "DRUID",
+  [U.L("战士")] = "WARRIOR", ["Warrior"] = "WARRIOR",
+  [U.L("圣骑士")] = "PALADIN", ["Paladin"] = "PALADIN",
+  [U.L("猎人")] = "HUNTER", ["Hunter"] = "HUNTER",
+  [U.L("潜行者")] = "ROGUE", [U.L("盗贼")] = "ROGUE", ["Rogue"] = "ROGUE",
+  [U.L("牧师")] = "PRIEST", ["Priest"] = "PRIEST",
+  [U.L("萨满祭司")] = "SHAMAN", [U.L("萨满")] = "SHAMAN", ["Shaman"] = "SHAMAN",
+  [U.L("法师")] = "MAGE", ["Mage"] = "MAGE",
+  [U.L("术士")] = "WARLOCK", ["Warlock"] = "WARLOCK",
+  [U.L("德鲁伊")] = "DRUID", ["Druid"] = "DRUID",
 }
 
 local function ClassToken(s)
@@ -510,11 +510,11 @@ end
 
 local function WhoSystemLine(msg)
   if type(msg) ~= "string" then return false end
-  if string.find(msg, "个玩家", 1, true) then return true end
-  if string.find(msg, "名玩家", 1, true) then return true end
-  if string.find(msg, "位玩家", 1, true) then return true end
+  if string.find(msg, U.L("个玩家"), 1, true) then return true end
+  if string.find(msg, U.L("名玩家"), 1, true) then return true end
+  if string.find(msg, U.L("位玩家"), 1, true) then return true end
   if string.find(msg, "players found", 1, true) then return true end
-  if string.find(msg, "个结果", 1, true) then return true end
+  if string.find(msg, U.L("个结果"), 1, true) then return true end
   return false
 end
 
@@ -971,15 +971,15 @@ function U.ChatDiag()
     local f = rawget(_G, "ChatFrame" .. i)
     if f and wrappers[f] == f.AddMessage then hooked = hooked + 1 end
   end
-  U.Say(string.format("聊天框 有=%d 已挂钩=%d  EH=%s", total, hooked, tostring(EhInstalled())))
-  U.Say(string.format("职业色=%s 等级=%s 区域=%s 已缓存=%d",
-    EhInstalled() and "让位" or "开",
-    (U.DB and U.DB.chatLevels ~= false) and "开" or "关",
-    (U.DB and U.DB.chatZones == true) and "开" or "关",
+  U.Say(string.format(U.L("聊天框 有=%d 已挂钩=%d  EH=%s"), total, hooked, tostring(EhInstalled())))
+  U.Say(string.format(U.L("职业色=%s 等级=%s 区域=%s 已缓存=%d"),
+    EhInstalled() and U.L("让位") or U.L("开"),
+    (U.DB and U.DB.chatLevels ~= false) and U.L("开") or U.L("关"),
+    (U.DB and U.DB.chatZones == true) and U.L("开") or U.L("关"),
     NameCount()))
   local ws = U.ChatWhoState()
-  U.Say(string.format("自动/who=%s 隐藏结果行=%s 队列=%d 等待=%s 发送=%d 命中=%d 超时=%d 未命中=%d",
-    ws.on and "开" or "关", ws.hide and "开" or "关", ws.queued, tostring(ws.pending or "无"),
+  U.Say(string.format(U.L("自动/who=%s 隐藏结果行=%s 队列=%d 等待=%s 发送=%d 命中=%d 超时=%d 未命中=%d"),
+    ws.on and U.L("开") or U.L("关"), ws.hide and U.L("开") or U.L("关"), ws.queued, tostring(ws.pending or U.L("无")),
     ws.sent, ws.hit, ws.timeout, ws.missN))
 end
 
