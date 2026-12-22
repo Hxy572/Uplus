@@ -717,6 +717,27 @@ end
 local pageNow, pageT = 1, -100
 local stealthNow, stealthT = false, -100
 
+local playerClassKnown, playerClassToken
+local function IsRogue()
+  if not playerClassKnown then
+    playerClassKnown = true
+    if type(UnitClass) == "function" then
+      local ok, _, token = pcall(UnitClass, "player")
+      if ok and type(token) == "string" then playerClassToken = token end
+    end
+  end
+  return playerClassToken == "ROGUE"
+end
+
+local function ActiveTalentGroup()
+  if type(GetActiveTalentGroup) == "function" then
+    local ok, g = pcall(GetActiveTalentGroup)
+    g = ok and tonumber(g) or nil
+    if g then return g end
+  end
+  return 1
+end
+
 local function RefreshStealth()
   local now = Now()
   if now - stealthT < 0.2 then return stealthNow end
@@ -768,7 +789,8 @@ local function Page()
   pageT = now
   local p
   if RefreshStealth() then
-    p = 7
+    -- 盗贼双潜行页：天赋组1→第7页，天赋组2→第8页；其他职业保持第7页。
+    if IsRogue() and ActiveTalentGroup() == 2 then p = 8 else p = 7 end
   else
     p = clientPage()
     if type(p) ~= "number" or p < 1 or p > 7 then p = 1 end
@@ -1577,6 +1599,42 @@ U.On("UPDATE_BONUS_ACTIONBAR", function() pcall(U.RefreshBar) end)
 U.On("UPDATE_SHAPESHIFT_FORM", function() pcall(U.RefreshBar) end)
 U.On("PLAYER_ENTER_COMBAT", function() pcall(U.RefreshBar) end)
 U.On("ACTIONBAR_SLOT_CHANGED", function() pcall(U.RefreshBar) end)
+
+-- 天赋组切换后切到对应动作条页：天赋1→第1页，天赋2→第2页。
+local talentGroupLast
+local function SetActionBarPageForTalent(page)
+  if page ~= 1 and page ~= 2 then page = 1 end
+  if type(GetActionBarPage) == "function" and type(ChangeActionBarPage) == "function" then
+    local ok, cur = pcall(GetActionBarPage)
+    if ok and tonumber(cur) == page then return end
+    local i
+    for i = 1, 6 do
+      pcall(ChangeActionBarPage)
+      local ok2, now = pcall(GetActionBarPage)
+      if ok2 and tonumber(now) == page then break end
+    end
+  elseif U.SetGlobal then
+    U.SetGlobal("CURRENT_ACTIONBAR_PAGE", page)
+  end
+  if U.RefreshBar then pcall(U.RefreshBar) end
+end
+local function OnTalentGroupEvent()
+  local g = ActiveTalentGroup()
+  if talentGroupLast == nil then
+    talentGroupLast = g
+    return
+  end
+  if g == talentGroupLast then return end
+  talentGroupLast = g
+  SetActionBarPageForTalent(g == 2 and 2 or 1)
+end
+U.On("PLAYER_LOGIN", function() talentGroupLast = ActiveTalentGroup() end)
+U.On("PLAYER_ENTERING_WORLD", function()
+  if talentGroupLast == nil then talentGroupLast = ActiveTalentGroup() end
+end)
+U.On("ACTIVE_TALENT_GROUP_CHANGED", OnTalentGroupEvent)
+U.On("CHARACTER_POINTS_CHANGED", OnTalentGroupEvent)
+U.On("PLAYER_TALENT_UPDATE", OnTalentGroupEvent)
 U.On("BAG_UPDATE", function()
   pcall(U.WBRefreshBags)
   pcall(U.OnBagChanged)

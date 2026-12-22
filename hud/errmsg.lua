@@ -52,7 +52,14 @@ local function PlaceLine(f, parent)
     local fh = tonumber(f.GetHeight and f:GetHeight()) or 30
     pcall(f.SetPoint, f, "TOPLEFT", parent, "BOTTOMLEFT", 0, -(mh - fh) / 2)
     pcall(f.SetWidth, f, pw)
-    if f.lbl then pcall(f.lbl.SetWidth, f.lbl, math.max(60, pw - 8)) end
+    if f.lbl then
+      local bw = tonumber(menu.GetWidth and menu:GetWidth()) or 0
+      if bw <= 0 then bw = 42 end
+      -- 文字在灰色提示条内居中（提示条从气泡右边开始，到聊天框右边结束）
+      pcall(f.lbl.ClearAllPoints, f.lbl)
+      pcall(f.lbl.SetPoint, f.lbl, "CENTER", f, "CENTER", bw / 2, 0)
+      pcall(f.lbl.SetWidth, f.lbl, math.max(60, pw - bw - 8))
+    end
   else
     pcall(f.SetPoint, f, "TOPLEFT", parent, "BOTTOMLEFT", 4, -2)
     pcall(f.SetPoint, f, "TOPRIGHT", parent, "BOTTOMRIGHT", -4, -2)
@@ -91,8 +98,11 @@ local function ChatLine()
   if lbl then
     local pw = tonumber(parent.GetWidth and parent:GetWidth()) or 0
     if pw <= 0 then pw = 300 end
-    pcall(lbl.SetPoint, lbl, "CENTER", f, "CENTER", 0, 0)
-    pcall(lbl.SetWidth, lbl, math.max(60, pw - 8))
+    local menu = rawget(_G, "ChatFrameMenuButton")
+    local bw = tonumber(menu and menu.GetWidth and menu:GetWidth()) or 0
+    if bw <= 0 then bw = 42 end
+    pcall(lbl.SetPoint, lbl, "CENTER", f, "CENTER", menu and (bw / 2) or 0, 0)
+    pcall(lbl.SetWidth, lbl, math.max(60, pw - (menu and (bw + 8) or 8)))
     pcall(lbl.SetJustifyH, lbl, "CENTER")
     pcall(lbl.SetTextColor, lbl, 1, 0.25, 0.25, 1)
     BigFont(lbl, 22)
