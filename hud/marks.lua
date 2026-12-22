@@ -317,6 +317,7 @@ local function RoundBg(f, cap)
                 left = left, right = right, mid = mid, layout = layout, pieces = pieces }
   return f.roundBg
 end
+U.RoundBarBg = RoundBg
 
 -- 文字跟着缩放
 local function ScaleFont(fs, sc)
@@ -349,8 +350,11 @@ local function Build()
     b:SetWidth(BW)
     b:SetHeight(BH)
     b:SetPoint("LEFT", bar, "LEFT", 2 + (i - 1) * STEP, 0)
+    if U.RoundButtonChrome then U.RoundButtonChrome(b, 2) end
     local t = b:CreateTexture(nil, "ARTWORK")
-    t:SetAllPoints(b)
+    local iconInset = 2 + math.max(2, (U.RoundInset and U.RoundInset(BW)) or 2)
+    t:SetPoint("TOPLEFT", b, "TOPLEFT", iconInset, -iconInset)
+    t:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -iconInset, iconInset)
     t:SetTexture(TEX .. "mark" .. i)
     -- SetTexture 会重置 SetTexCoord，这里补回来（贴图本身是整张）
     if t.SetTexCoord then pcall(t.SetTexCoord, t, 0, 1, 0, 1) end
@@ -389,6 +393,7 @@ local function Build()
     Paint()
   end)
 
+  if U.RoundButtonChrome then U.RoundButtonChrome(clr, 2) end
   ScaleFont(clr.lbl, MarkScale())
   -- 「全清」按钮已按用户要求去掉（U.MarkClearAll 留着，可用 /uup mclear 触发）
   bar:SetWidth(2 + N * STEP + clrW + 6)

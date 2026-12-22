@@ -185,20 +185,24 @@ local function Build()
   bar:SetWidth(#U.ChatButtons * STEP)
   if bar.SetFrameStrata then bar:SetFrameStrata("MEDIUM") end
 
-  -- 金色细边，和动作条把手一个风格
-  local e = 1
-  local function edge(pt1, pt2, w, h, pt3, pt4)
-    local t = bar:CreateTexture(nil, "OVERLAY")
-    t:SetTexture(GOLD[1], GOLD[2], GOLD[3], GOLD[4])
-    if pt2 then t:SetPoint(pt1); t:SetPoint(pt2); t:SetHeight(h) else
-      t:SetPoint(pt1); t:SetPoint(pt3); t:SetWidth(w)
+  -- 和标记栏统一：圆角外框
+  if U.RoundBarBg then
+    U.RoundBarBg(bar, math.min(20, math.floor((BTN_H + 2) / 3)))
+  else
+    local e = 1
+    local function edge(pt1, pt2, w, h, pt3, pt4)
+      local t = bar:CreateTexture(nil, "OVERLAY")
+      t:SetTexture(GOLD[1], GOLD[2], GOLD[3], GOLD[4])
+      if pt2 then t:SetPoint(pt1); t:SetPoint(pt2); t:SetHeight(h) else
+        t:SetPoint(pt1); t:SetPoint(pt3); t:SetWidth(w)
+      end
+      return t
     end
-    return t
+    edge("TOPLEFT", "TOPRIGHT", nil, e)
+    edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, e)
+    edge("TOPLEFT", nil, e, nil, "BOTTOMLEFT")
+    edge("TOPRIGHT", nil, e, nil, "BOTTOMRIGHT")
   end
-  edge("TOPLEFT", "TOPRIGHT", nil, e)
-  edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, e)
-  edge("TOPLEFT", nil, e, nil, "BOTTOMLEFT")
-  edge("TOPRIGHT", nil, e, nil, "BOTTOMRIGHT")
   U.Shadow(bar, 1)
 
   local i
@@ -216,6 +220,8 @@ local function Build()
     })
     b:SetBackdropColor(0.16, 0.15, 0.14, 0.9)
     b:SetBackdropBorderColor(0.42, 0.39, 0.34, 1)
+    if b.SetBackdrop then pcall(b.SetBackdrop, b, nil) end
+    if U.RoundButtonChrome then U.RoundButtonChrome(b, 2) end
     local t = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     t:SetPoint("CENTER", b, "CENTER", 0, 0)
     t:SetText(L(d[1]))
@@ -260,6 +266,9 @@ function U.ChatBarRescale()
   local sc = ChatScale()
   bar:SetHeight(BTN_H + 2)
   bar:SetWidth(#U.ChatButtons * STEP)
+  if bar.roundBg and bar.roundBg.layout then
+    bar.roundBg.layout(math.min(20, math.floor((BTN_H + 2) / 3)))
+  end
   local i
   for i = 1, #U.ChatButtons do
     local b = items[i]

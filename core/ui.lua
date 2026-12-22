@@ -141,6 +141,22 @@ function U.ButtonMaterial(frame, layer)
 end
 
 -- 给按钮套圆角边框和材质底，同时接管原有 SetBackdropColor 状态调用。
+-- 聊天栏/标记栏统一按钮样式：圆角底 + 缩进一圈的圆角边框。
+function U.RoundButtonChrome(button, inset)
+  if not button then return nil end
+  inset = tonumber(inset) or 2
+  local fill = button:CreateTexture(nil, "BACKGROUND")
+  fill:SetTexture("Interface\\AddOns\\Uplus\\tex\\btn_round_fill")
+  fill:SetAllPoints(button)
+  local border = button:CreateTexture(nil, "OVERLAY")
+  border:SetTexture("Interface\\AddOns\\Uplus\\tex\\btn_round")
+  border:SetPoint("TOPLEFT", button, "TOPLEFT", inset, -inset)
+  border:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -inset, inset)
+  button.__roundFill = fill
+  button.__roundBorder = border
+  return fill, border
+end
+
 function U.StyleButton(button, edgeSize)
   if not button then return nil end
   if button.__uupFill then return button.__uupFill end

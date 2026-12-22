@@ -98,9 +98,8 @@ local function pDragEnd(d)
   pMoveTo((d.cx or 0) + (gx / sc - (d.sx or 0)), (d.ty or 0) + (gy / sc - (d.sy or 0)))
 end
 
--- 只夹取、不换算：cx/ty 都是屏幕单位
-function pMoveTo(cx, ty)
-  if not p then return end
+local function ClampPanelPos(cx, ty)
+  if not p then return cx, ty end
   local uw, uh = U.ScreenSize()
   local s = PanelScale()
   local w = (tonumber(p:GetWidth()) or 0) * s
@@ -111,6 +110,13 @@ function pMoveTo(cx, ty)
   if topMin > topMax then topMin = topMax end
   if cx > mx then cx = mx elseif cx < -mx then cx = -mx end
   if ty > topMax then ty = topMax elseif ty < topMin then ty = topMin end
+  return cx, ty
+end
+
+-- 只夹取、不换算：cx/ty 都是屏幕单位
+function pMoveTo(cx, ty)
+  if not p then return end
+  cx, ty = ClampPanelPos(cx, ty)
   U.DB.panelPos = { cx = cx, ty = ty }
   placePanel()
   if U.Save then U.Save() end
@@ -143,6 +149,8 @@ U.Tick(function()
   gx, gy = gx / sc, gy / sc
   local nx = (pDrag.cx or 0) + (gx - (pDrag.sx or 0))
   local ny = (pDrag.ty or 0) + (gy - (pDrag.sy or 0))
+  pDrag.lx, pDrag.ly = nx, ny
+  nx, ny = ClampPanelPos(nx, ny)
   pDrag.lx, pDrag.ly = nx, ny
   local s = PanelScale()
   p:ClearAllPoints()
@@ -387,7 +395,7 @@ local function BuildReloadTip()
   reloadTip = CreateFrame("Frame", "UplusReloadTip", UIParent)
   reloadTip:SetWidth(300)
   reloadTip:SetHeight(160)
-  if reloadTip.SetFrameStrata then reloadTip:SetFrameStrata("BACKGROUND") end
+  if reloadTip.SetFrameStrata then reloadTip:SetFrameStrata("HIGH") end
   if reloadTip.SetFrameLevel then
     local lv = tonumber(p and p:GetFrameLevel()) or 1
     reloadTip:SetFrameLevel(lv + 40)
@@ -1251,7 +1259,7 @@ local function BuildResPop()
   resPop = CreateFrame("Frame", "UplusResPopup", UIParent)
   resPop:SetWidth(200)
   resPop:SetHeight(176)
-  if resPop.SetFrameStrata then resPop:SetFrameStrata("BACKGROUND") end
+  if resPop.SetFrameStrata then resPop:SetFrameStrata("HIGH") end
   if resPop.SetFrameLevel then resPop:SetFrameLevel((tonumber(p:GetFrameLevel()) or 1) + 20) end
   resPop:SetBackdrop({
     bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
@@ -1407,8 +1415,8 @@ local function Build()
   p:SetHeight(TAB_H[1])
   curTab = 1
   placePanel()
-  -- 配置面板整体放在所有游戏界面下方，按钮和背景保持同一层。
-  p:SetFrameStrata("BACKGROUND")
+  -- 配置面板在动作条之上、游戏菜单等对话框之下；按钮和背景保持同一层。
+  p:SetFrameStrata("HIGH")
   if p.SetFrameLevel then pcall(p.SetFrameLevel, p, 1) end
   p:SetMovable(true)
   p:EnableMouse(true)
