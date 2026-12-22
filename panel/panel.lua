@@ -776,6 +776,8 @@ local function pageExtraBody(y)
     if syn then syn() end
   end)
   y = y - ROW
+  -- 跳/目页：“改用原生”这一行以下整体下移 8px
+  y = y - 8
   if selKey() == "target" then
     section(U.L("附近目标列表（长按目标按钮打开）"), y)
     y = y - SEC
@@ -1201,7 +1203,7 @@ local function pageRes()
     local hMin = 8
     if resSel == "swing" then hMin = 4
     elseif resSel == "swingranged" then hMin = 6 end
-    stepper(y, U.L("行高"), function() return ResRowH(resSel) end, function(v)
+    stepper(y + 10, U.L("行高"), function() return ResRowH(resSel) end, function(v)
       U.DB.resH = U.DB.resH or {}
       U.DB.resH[resSel] = v
       if U.UpdateRes then pcall(U.UpdateRes) end

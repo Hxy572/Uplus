@@ -2,6 +2,10 @@
 -- 一排频道按钮，点一下把频道前缀填进输入框，不直接发言，防误触。
 -- 位置存屏幕中心偏移 DB.chatPos = {cx, cy}；/uup move 里拖金色把手，不吸附不锚点。
 local U = Uplus
+local function L(s)
+  if type(U.L) == "function" then return U.L(s) end
+  return s
+end
 
 -- 尺寸都按缩放系数算（不用 SetScale：这台客户端 SetScale 会把 SetPoint 偏移再乘一次）
 -- 间距收紧：原来 40/44（4px 缝），现在 36/38（2px 缝），整条短一截
