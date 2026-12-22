@@ -1,4 +1,9 @@
 -- 方法读取缓存：Uplus 已加载就用它的缓存，否则退回直接读（这两个文件可能被单独加载）
+local function L(s)
+  if type(Uplus) == "table" and type(Uplus.L) == "function" then return Uplus.L(s) end
+  return s
+end
+
 local function MTH(o, n)
   local A = Uplus
   if A and A.Method then return A.Method(o, n) end
@@ -166,10 +171,10 @@ function UP_TB_CFG() return Uplus.TimerCfg.tb end
 
 -- 中文提示（从 EH 的中文包里取的这几条）
 local DT_TEXT = {
-  DT_BTN_CFG = U.L("配置"),
-  DT_BTN_STATE = U.L("状态"),
-  DT_OFF_MSG = U.L("目标 debuff 冷却时间：关（不扫、不画，一个动作都不做）"),
-  DT_ON_MSG = U.L("目标 debuff 冷却时间：开（两处都显示：目标头像下方 + 屏幕血条下方）"),
+  DT_BTN_CFG = L("配置"),
+  DT_BTN_STATE = L("状态"),
+  DT_OFF_MSG = L("目标 debuff 冷却时间：关（不扫、不画，一个动作都不做）"),
+  DT_ON_MSG = L("目标 debuff 冷却时间：开（两处都显示：目标头像下方 + 屏幕血条下方）"),
 }
 
 function UP_L(k, ...)
@@ -211,17 +216,17 @@ function UP_UI_FS(v) return math.max(8, math.floor((tonumber(v) or 12) * uiScale
 
 -- 命令：/ud（等同 EH 里的 debuff 这条）；/ud 开、/ud 关 都走原逻辑
 SlashCmdList["UUDEBUFF"] = function(msg)
-  if type(UP_DT_CMD) ~= "function" then chat(U.L("debuff 计时还没载入")) return end
+  if type(UP_DT_CMD) ~= "function" then chat(L("debuff 计时还没载入")) return end
   -- EH 这条命令的原始格式是「debuff <子命令>」，这里把 /ud 的参数接上去
   local m = string.gsub(tostring(msg or ""), "^%s*(.-)%s*$", "%1")
   -- /ud np = 姓名版诊断（看图标到底挂在哪）
   if m == "np" then
     if type(UP_NP_DIAG) == "function" then return UP_NP_DIAG() end
-    chat(U.L("姓名版诊断未就绪"))
+    chat(L("姓名版诊断未就绪"))
     return
   end
   -- 直接 /ud = 打开配置面板；/ud 状态 才看状态
-  if m == "" then m = U.L("debuff 配置") else m = "debuff " .. m end
+  if m == "" then m = L("debuff 配置") else m = "debuff " .. m end
   pcall(UP_DT_CMD, m)
 end
 SLASH_UUDEBUFF1 = "/ud"
@@ -407,14 +412,14 @@ end
 -- 简报：姓名版模块状态，一行塞进锚点诊断
 function UP_NP_BRIEF()
   local np = npModule()
-  if not np then return U.L("姓名版模块=无") end
+  if not np then return L("姓名版模块=无") end
   local regN, orderN = 0, 0
   if type(np.registry) == "table" then local k for k in pairs(np.registry) do regN = regN + 1 end end
   if type(np.order) == "table" then orderN = table.getn(np.order) end
   local ov = np.targetOverlay
   local nm = nil
   pcall(function() nm = UnitName("target") end)
-  return string.format(U.L("模块=有 注册=%d 列表=%d 目标块=%s 目标名=%s"), regN, orderN, ov and U.L("有") or U.L("无"), tostring(nm))
+  return string.format(L("模块=有 注册=%d 列表=%d 目标块=%s 目标名=%s"), regN, orderN, ov and L("有") or L("无"), tostring(nm))
 end
 
 function UP_NP_DIAG()
@@ -422,28 +427,28 @@ function UP_NP_DIAG()
   local np = npModule()
   local tname = nil
   pcall(function() tname = UnitName("target") end)
-  local parts = { U.L("姓名版 模块=") .. (np and U.L("有") or U.L("无")) }
+  local parts = { L("姓名版 模块=") .. (np and L("有") or L("无")) }
   if np then
-    parts[#parts+1] = U.L("已接管=") .. tostring(np.diag and np.diag.plates)
-    parts[#parts+1] = U.L("列表=") .. tostring(type(np.order) == "table" and table.getn(np.order) or "nil")
+    parts[#parts+1] = L("已接管=") .. tostring(np.diag and np.diag.plates)
+    parts[#parts+1] = L("列表=") .. tostring(type(np.order) == "table" and table.getn(np.order) or "nil")
     local ov = np.targetOverlay
-    parts[#parts+1] = U.L("目标块=") .. (ov and (ov.plate and U.L("有plate") or U.L("只有overlay")) or "nil")
+    parts[#parts+1] = L("目标块=") .. (ov and (ov.plate and L("有plate") or L("只有overlay")) or "nil")
     if ov then
       local nm = nil pcall(function() nm = ov.name end)
-      parts[#parts+1] = U.L("块名=") .. tostring(nm)
+      parts[#parts+1] = L("块名=") .. tostring(nm)
       local vis = "?"
       if ov.plate then pcall(function() vis = tostring(ov.plate:IsVisible()) end) end
-      parts[#parts+1] = U.L("可见=") .. vis
+      parts[#parts+1] = L("可见=") .. vis
     end
     local f = findTargetPlate()
-    parts[#parts+1] = U.L("选中块=") .. (f and U.L("有") or U.L("无"))
+    parts[#parts+1] = L("选中块=") .. (f and L("有") or L("无"))
     if np.diag then
-      parts[#parts+1] = U.L("拒绝=") .. tostring(np.diag.rejected) .. U.L(" 失败=") .. tostring(np.diag.failures)
+      parts[#parts+1] = L("拒绝=") .. tostring(np.diag.rejected) .. L(" 失败=") .. tostring(np.diag.failures)
     end
   end
-  parts[#parts+1] = U.L("目标名=") .. tostring(tname)
-  parts[#parts+1] = U.L("客户端表=") .. tostring(type(m))
-  local msg = U.L("姓名版诊断 ") .. table.concat(parts, " ")
+  parts[#parts+1] = L("目标名=") .. tostring(tname)
+  parts[#parts+1] = L("客户端表=") .. tostring(type(m))
+  local msg = L("姓名版诊断 ") .. table.concat(parts, " ")
   if type(say) == "function" then say(msg) elseif type(DEFAULT_CHAT_FRAME) == "table" then DEFAULT_CHAT_FRAME:AddMessage(msg) end
   return msg
 end
