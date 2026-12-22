@@ -460,7 +460,38 @@ function U.SelectTargetEntry(e)
   return false
 end
 
+local function TargetKey()
+  if type(UnitExists) == "function" then
+    local ok, exists = pcall(UnitExists, "target")
+    if not (ok and exists) then return nil end
+  end
+  if type(UnitGUID) == "function" then
+    local ok, guid = pcall(UnitGUID, "target")
+    if ok and type(guid) == "string" and guid ~= "" then return "g:" .. guid end
+  end
+  if type(UnitName) == "function" then
+    local ok, name = pcall(UnitName, "target")
+    if ok and type(name) == "string" and name ~= "" then return "n:" .. name end
+  end
+  return nil
+end
+
 local function DoTarget()
+  -- 单人/怪物在玩家背后时，姓名板列表里可能只有它；客户端自己的
+  -- TargetNearestEnemy 只在镜头前方选目标并循环，能选到远处、没有姓名板的敌人。
+  -- 已有目标时优先用它切换正面目标；没有目标时仍按姓名板就近选第一个。
+  local before = TargetKey()
+  if before ~= nil and type(TargetNearestEnemy) == "function" then
+    local i
+    for i = 1, 6 do
+      if not pcall(TargetNearestEnemy) then break end
+      local after = TargetKey()
+      if after and after ~= before then return end
+      -- 循环回自己就保持不动，别掉回姓名板列表（那会选到身后的怪）
+      return
+    end
+    return
+  end
   local list = TargetList()
   if #list > 0 then
     local cur
